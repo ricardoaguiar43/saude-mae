@@ -34,6 +34,11 @@ docs/plans/               este plano
 3. `npx supabase init` e `npx supabase start`; criar `.env.local` com as chaves locais.
 4. Scripts npm: `dev`, `build`, `lint`, `test` (Vitest), `test:e2e` (Playwright), `db:reset`.
 5. **Ações do usuário** (checklist neste plano, podem correr em paralelo às fases 1 a 5): criar o projeto Supabase (região São Paulo), o cliente OAuth no Google Cloud (redirect para o Supabase), o projeto na Vercel e a senha de app da conta Gmail remetente.
+   - [ ] Projeto Supabase criado (região São Paulo); anotar URL, anon key e service role key.
+   - [ ] Cliente OAuth no Google Cloud (tipo "Aplicativo da Web"), com o redirect `https://<projeto>.supabase.co/auth/v1/callback`; anotar client ID e secret.
+   - [ ] Projeto na Vercel ligado a este repositório.
+   - [ ] Senha de app da conta Gmail remetente (exige verificação em duas etapas); anotar o e-mail e a senha de app.
+   - [ ] E-mail Google real do admin, para cadastrar em `membros` na fase 7.
 
 ## Fase 1 — Banco (migrações)
 1. Extensões `unaccent` e `pg_trgm`; função `f_unaccent` imutável (wrapper) para usar em colunas geradas.
