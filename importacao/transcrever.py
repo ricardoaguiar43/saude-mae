@@ -39,12 +39,12 @@ class Modelo(Protocol):
     def transcribe(self, audio: str, **kwargs): ...
 
 
-def listar_audios(entradas: Iterable[Path]) -> list[Path]:
+def listar_audios(entradas: Iterable[Path], extensoes: set[str] = EXTENSOES) -> list[Path]:
     audios: set[Path] = set()
     for e in entradas:
         if e.is_dir():
-            audios.update(p for p in e.rglob("*") if p.is_file() and p.suffix.lower() in EXTENSOES)
-        elif e.is_file() and e.suffix.lower() in EXTENSOES:
+            audios.update(p for p in e.rglob("*") if p.is_file() and p.suffix.lower() in extensoes)
+        elif e.is_file() and e.suffix.lower() in extensoes:
             audios.add(e)
     return sorted(audios)
 
@@ -69,12 +69,15 @@ def nome_saida(audio: Path, hash_: str) -> str:
 
 
 def confianca(segmentos: list[Segmento]) -> float | None:
-    """Média de exp(avg_logprob) ponderada pela duração, descontando trechos sem fala."""
+    """Média de exp(avg_logprob) ponderada pela duração.
+
+    O no_speech_prob não entra: com o filtro VAD ligado ele fica alto (0,4 a 0,8) mesmo em fala clara.
+    """
     total = 0.0
     peso = 0.0
     for s in segmentos:
         dur = max(s.end - s.start, 0.01)
-        p = math.exp(s.avg_logprob) * (1 - s.no_speech_prob)
+        p = math.exp(s.avg_logprob)
         total += p * dur
         peso += dur
     return round(total / peso, 3) if peso else None
@@ -149,16 +152,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--modelo", default="medium", help="tiny, base, small, medium, large-v3...")
     p.add_argument("--compute", default="int8", help="int8, int8_float16, float16, float32")
     p.add_argument("--dispositivo", default="cpu")
+    p.add_argument("--threads", type=int, default=0, help="threads da CPU (0 = padrão do faster-whisper, 4)")
+    p.add_argument("--extensoes", help="só estas extensões, separadas por vírgula (ex.: opus,m4a)")
     args = p.parse_args(argv)
 
-    audios = listar_audios(args.entradas)
+    extensoes = EXTENSOES
+    if args.extensoes:
+        extensoes = {"." + e.strip().lower().lstrip(".") for e in args.extensoes.split(",") if e.strip()}
+    audios = listar_audios(args.entradas, extensoes)
     print(f"{len(audios)} áudios encontrados", file=sys.stderr)
 
     def carregar():
         from faster_whisper import WhisperModel  # import tardio: os testes não precisam do pacote
 
         print(f"Carregando o modelo {args.modelo} ({args.compute}, {args.dispositivo})...", file=sys.stderr)
-        return WhisperModel(args.modelo, device=args.dispositivo, compute_type=args.compute)
+        return WhisperModel(args.modelo, device=args.dispositivo, compute_type=args.compute, cpu_threads=args.threads)
 
     feitos, pulados = processar(audios, args.saida, args.modelo, carregar)
     print(f"{feitos} transcritos, {pulados} já existiam -> {args.saida}", file=sys.stderr)

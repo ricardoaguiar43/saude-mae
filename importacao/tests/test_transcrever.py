@@ -45,6 +45,8 @@ class TesteTranscrever(unittest.TestCase):
         self.assertEqual([a.name for a in audios], ["consulta.opus", "consulta.opus"])
         nomes = {tr.nome_saida(a, tr.sha256(a)) for a in audios}
         self.assertEqual(len(nomes), 2)
+        (self.tmp / "audios/video.mp4").write_bytes(b"video")
+        self.assertEqual(len(tr.listar_audios([self.tmp / "audios"], {".mp4"})), 1)
 
     def test_transcreve_e_retoma_sem_refazer(self):
         modelo = ModeloFalso([seg(0, 4, " Tomar losartana "), seg(4, 8, "de manhã.")])

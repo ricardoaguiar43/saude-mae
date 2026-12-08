@@ -20,6 +20,8 @@ receita nova
 08/03/2025 10:06 - Bruno: <Mídia oculta>
 09/03/25 21:15 - Ana: ok: amanhã cedo
 09/03/25 21:15 - Ana: ok: amanhã cedo
+09/03/25 21:16 - Bruno: Mensagem apagada
+09/03/25 21:17 - Bruno: Saturação 97 <Mensagem editada>
 """
 
 IOS = (
@@ -36,7 +38,7 @@ class TesteAndroid(unittest.TestCase):
         self.regs = ew.para_registros(ew.analisar(ANDROID, "familia.zip"))
 
     def test_descarta_sistema_e_junta_continuacao(self):
-        self.assertEqual(len(self.regs), 5)
+        self.assertEqual(len(self.regs), 6)
         self.assertEqual(self.regs[0]["autor"], "Ana")
         self.assertEqual(self.regs[0]["texto"], "Consulta com a Dra. Exemplo hoje\nela pediu hemograma")
         self.assertEqual(self.regs[0]["data_hora"], "2025-03-08T10:00:00-03:00")
@@ -57,6 +59,10 @@ class TesteAndroid(unittest.TestCase):
         r = self.regs[3]
         self.assertEqual(r["data_hora"], "2025-03-09T21:15:00-03:00")
         self.assertEqual(r["texto"], "ok: amanhã cedo")
+
+    def test_apagada_descartada_e_editada_sem_sufixo(self):
+        self.assertNotIn("Mensagem apagada", [r["texto"] for r in self.regs])
+        self.assertEqual(self.regs[5]["texto"], "Saturação 97")
 
     def test_refs_estaveis_e_unicas_para_mensagens_iguais(self):
         refs = [r["ref"] for r in self.regs]
@@ -96,7 +102,7 @@ class TesteZip(unittest.TestCase):
             saida = tmp / "mensagens.jsonl"
             ew.main([str(zip_path), "--saida", str(saida), "--midia", str(tmp / "midia")])
             linhas = [json.loads(l) for l in saida.read_text(encoding="utf-8").splitlines()]
-            self.assertEqual(len(linhas), 5)
+            self.assertEqual(len(linhas), 6)
             com_midia = [l for l in linhas if l["midia"]]
             self.assertEqual(len(com_midia), 1)
             self.assertTrue(com_midia[0]["midia_caminho"].endswith("midia/Conversa/IMG-20250308-WA0003.jpg"))

@@ -14,7 +14,8 @@ Cada linha da saída é um JSON com:
     midia_caminho  caminho (relativo à raiz do projeto) do arquivo extraído, se ele existir
     midia_omitida  True quando a exportação foi feita "sem mídia"
 
-Mensagens de sistema (sem autor, como "As mensagens são protegidas...") são descartadas.
+Mensagens de sistema (sem autor, como "As mensagens são protegidas...") e mensagens apagadas são
+descartadas; o sufixo "<Mensagem editada>" é removido.
 As datas seguem o formato brasileiro (dia/mês/ano).
 """
 
@@ -58,6 +59,9 @@ MIDIA_OMITIDA = re.compile(
     r"document omitted|sticker omitted)>?$",
     re.I,
 )
+APAGADA = re.compile(r"^(?:Mensagem apagada|Esta mensagem foi apagada|Voc[êe] apagou esta mensagem|"
+                     r"This message was deleted|You deleted this message)\.?$", re.I)
+EDITADA = re.compile(r"\s*<(?:Mensagem editada|This message was edited)>\s*$", re.I)
 
 
 @dataclass
@@ -100,6 +104,9 @@ def analisar(texto: str, conversa: str) -> list[Mensagem]:
                 # Mensagem de sistema (sem autor): descartada, assim como suas continuações.
                 atual = None
                 continue
+            if APAGADA.match(conteudo.strip()):
+                atual = None
+                continue
             atual = Mensagem(conversa, _data_hora(g), autor.strip(), [conteudo])
             mensagens.append(atual)
         elif atual is not None:
@@ -128,7 +135,7 @@ def _midia(texto: str) -> tuple[str | None, str | None, bool]:
             omitida = True
         else:
             restantes.append(linha)
-    final = "\n".join(restantes).strip()
+    final = EDITADA.sub("", "\n".join(restantes)).strip()
     return (final or None, arquivo, omitida)
 
 
