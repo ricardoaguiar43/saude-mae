@@ -1,12 +1,12 @@
 import { defineConfig } from "vitest/config";
-import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 
 config({ path: ".env.local", quiet: true });
 
 export default defineConfig({
   resolve: {
-    alias: { "@": path.resolve(__dirname, ".") },
+    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
   },
   test: {
     environment: "node",
