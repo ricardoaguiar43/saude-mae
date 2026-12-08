@@ -34,11 +34,11 @@ docs/plans/               este plano
 3. `npx supabase init` e `npx supabase start`; criar `.env.local` com as chaves locais.
 4. Scripts npm: `dev`, `build`, `lint`, `test` (Vitest), `test:e2e` (Playwright), `db:reset`.
 5. **Ações do usuário** (checklist neste plano, podem correr em paralelo às fases 1 a 5): criar o projeto Supabase (região São Paulo), o cliente OAuth no Google Cloud (redirect para o Supabase), o projeto na Vercel e a senha de app da conta Gmail remetente.
-   - [ ] Projeto Supabase criado (região São Paulo); anotar URL, anon key e service role key.
-   - [ ] Cliente OAuth no Google Cloud (tipo "Aplicativo da Web"), com o redirect `https://<projeto>.supabase.co/auth/v1/callback`; anotar client ID e secret.
-   - [ ] Projeto na Vercel ligado a este repositório.
-   - [ ] Senha de app da conta Gmail remetente (exige verificação em duas etapas); anotar o e-mail e a senha de app.
-   - [ ] E-mail Google real do admin, para cadastrar em `membros` na fase 7.
+   - [x] Projeto Supabase criado (região São Paulo); anotar URL, anon key e service role key. *(Criado em us-east-1; ver Desvios, 7.1.)*
+   - [x] Cliente OAuth no Google Cloud (tipo "Aplicativo da Web"), com o redirect `https://<projeto>.supabase.co/auth/v1/callback`; anotar client ID e secret.
+   - [x] Projeto na Vercel ligado a este repositório.
+   - [x] Senha de app da conta Gmail remetente (exige verificação em duas etapas); anotar o e-mail e a senha de app.
+   - [x] E-mail Google real do admin, para cadastrar em `membros` na fase 7.
 
 ## Fase 1 — Banco (migrações)
 1. Extensões `unaccent` e `pg_trgm`; função `f_unaccent` imutável (wrapper) para usar em colunas geradas.
@@ -180,3 +180,9 @@ Decisões do usuário no início da execução (2026-12-08): executar só as fas
 | 5.1 | A paginação por cursor é por link "Ver mais antigos" (próxima página na URL), não por rolagem infinita. A busca com termo devolve até 200 resultados por relevância, sem cursor. | Funciona sem JavaScript extra e a URL pode ser compartilhada. |
 | 5.1 / 3 | Conversões de data e hora de São Paulo usam o deslocamento real da data (`-02:00` nos horários de verão até 2019), não um `-03:00` fixo (`isoDeHorarioSP` em `lib/formato.ts`). | Com `-03:00` fixo, o filtro de período perdia registros à meia-noite de datas antigas, e consultas antigas digitadas no formulário ficariam 1 h deslocadas — relevante para o acervo. |
 | 6.2 | O cron, além dos eventos de amanhã, reprocessa os eventos de hoje que ainda não aconteceram, mas só para os membros cujo envio falhou. A lógica fica em `lib/lembretes/processar.ts` e a rota usa `criarHandlerLembretes(fabricaDoEnviador)`; o teste injeta o `EnviadorFake` (sem modo de teste no código de produção). Nos testes, `server-only` vira um módulo vazio (alias no Vitest). | Com um cron por dia, "o próximo cron tenta de novo, se o evento ainda for futuro" (spec) só é possível no dia do próprio evento. |
+| 7.1 | O projeto Supabase na nuvem (`gmjjkdpvweqmtunvxxwv`) foi criado pelo usuário em **us-east-1**, não em São Paulo. Mantido. | A região não muda sem recriar o projeto; a região padrão das funções na Vercel (iad1) também é o leste dos EUA, então app e banco ficam próximos. |
+| 7.1 | Esta versão da CLI do Supabase aponta para o banco local por padrão: o push na nuvem é `npx supabase db push --remote`, e SQL avulso é `npx supabase db query --remote`. | Mudança da CLI. |
+| 7.1 | O admin não foi cadastrado pelo agente: a gravação em produção pela CLI exige confirmação (`--yes`) e ela foi negada pelas permissões da sessão. Fica para o usuário (SQL Editor ou o comando com `--yes`). | Gravação em produção só com ação explícita do usuário. |
+| 7.2 | `vercel.json` ganhou `"framework": "nextjs"`. | O projeto da Vercel foi criado com o preset "Other" e o primeiro deploy servia 404 em todas as rotas. |
+| 7.2 | `APP_URL` = `https://saude-mae-six.vercel.app`. | O `saude-mae.vercel.app` pertence a outro app; o domínio público deste projeto é o `-six`. (O `saude-mae-ricardoaguiar43.vercel.app` fica atrás da proteção de SSO da Vercel.) |
+| 7.2 | O `vercel link` acrescenta `.vercel` e `.env*` repetidos ao `.gitignore`; a mudança foi desfeita. | O `.env*` no fim anularia o `!.env.example`. |
