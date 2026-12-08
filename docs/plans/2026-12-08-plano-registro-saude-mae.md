@@ -118,7 +118,7 @@ Um padrão único, repetido por entidade (médicos, consultas, exames, prescriç
 - **Feito depois, pelo usuário, e conferido:** SMTP na Vercel; admin em `membros`, já com `user_id` (o login Google real funcionou); provedor Google ligado e o cadastro por e-mail desligado (`/auth/v1/signup` responde `email_provider_disabled`). O cron com token respondeu `{"ok":true,"eventos":0,...}` (o SMTP ainda não foi exercitado, porque não havia eventos).
 - **Critério 1 (produção):** o login do admin funcionou e uma conta Google não convidada viu "Acesso restrito" (conferido pelo usuário).
 - **Critério 9 (produção), com um anexo real enviado pelo app:** a URL pública sem assinatura dá 400 "Bucket not found"; a chave anônima sem login dá 400 "Object not found" (RLS); uma URL assinada dá 200 (`image/jpeg`, 311 574 bytes).
-- **Pendente (opcional):** um envio real de lembrete (uma consulta agendada para amanhã e o cron à mão) para exercitar o SMTP.
+- **Critério 8 (produção), SMTP real:** com uma consulta agendada para amanhã e 1 membro optante, o cron à mão respondeu `enviados: 1` na primeira execução e `enviados: 0, jaEnviados: 1` na segunda; `lembretes_enviados` tem a linha com `enviado_em` e sem erro. **Fase 7 concluída.**
 
 ## Fase 8 — Importação do acervo (local)
 Pode começar logo depois da fase 1. Vale iniciar a transcrição cedo, porque ela é demorada na CPU.
