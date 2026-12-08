@@ -1,0 +1,1 @@
+Laudo fictício de hemograma, usado só no teste de importação.

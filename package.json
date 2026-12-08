@@ -42,6 +42,7 @@
     "eslint-config-next": "16.5.1",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.12"
   }

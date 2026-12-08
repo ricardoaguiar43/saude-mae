@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "importacao/schema-revisao.json",
+  "title": "Lote de revisão da importação do acervo",
+  "description": "Arquivo importacao/revisao/lote-*.json. Cada item é uma proposta de registro; só os itens com status \"aprovado\" são gravados por importacao/carregar.ts. Os campos de cada entidade são os mesmos dos formulários do app (lib/entidades) e são validados pelos mesmos schemas zod.",
+  "type": "object",
+  "required": ["lote", "itens"],
+  "additionalProperties": false,
+  "properties": {
+    "lote": { "type": "string", "pattern": "^lote-[a-z0-9-]+$", "description": "Igual ao nome do arquivo, sem .json." },
+    "descricao": { "type": "string" },
+    "itens": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+  },
+  "$defs": {
+    "chave": {
+      "type": "string",
+      "pattern": "^[a-z]+:[a-z0-9][a-z0-9._-]*$",
+      "description": "Identificador estável do item, único em todos os lotes; vira origem_ref no banco. Prefixo pela entidade: medico:, consulta:, exame:, prescricao:, condicao:, ocorrencia:, anexo:. Ex.: consulta:2025-03-10-cardiologia."
+    },
+    "referencia": {
+      "description": "A chave de outro item (deste ou de outro lote, ou já carregado antes) ou o uuid de um registro que já existe no app.",
+      "type": "string",
+      "anyOf": [
+        { "$ref": "#/$defs/chave" },
+        { "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+      ]
+    },
+    "fonte": {
+      "type": "object",
+      "required": ["tipo", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": { "enum": ["whatsapp", "audio", "arquivo", "notion"] },
+        "ref": {
+          "type": "string",
+          "description": "whatsapp: a ref da mensagem em trabalho/mensagens.jsonl (whatsapp:...), que fica ligada a este registro na carga; audio, arquivo e notion: caminho relativo à raiz do projeto."
+        },
+        "trecho": { "type": "string", "description": "Trecho que justifica a proposta, para o revisor." }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["chave", "entidade", "campos", "fontes", "confianca", "conflitos", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "chave": { "$ref": "#/$defs/chave" },
+        "entidade": { "enum": ["medicos", "consultas", "exames", "prescricoes", "condicoes", "ocorrencias", "anexos"] },
+        "campos": {
+          "type": "object",
+          "description": "Colunas do registro, sem ids. Datas \"AAAA-MM-DD\"; data_hora da consulta \"AAAA-MM-DDTHH:mm\" no horário de São Paulo. Data incompleta (\"março de 2025\"): primeiro dia do período e data_aproximada = true. Anexos: nome_arquivo, mime, data_documento e texto_extraido (transcrição ou OCR), todos opcionais."
+        },
+        "referencias": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Vínculos com outros registros. consultas: medico_id. exames: medico_solicitante_id, consulta_id. prescricoes: medico_id, consulta_id, substitui_id (a prescrição anterior, que deve ter fim). condicoes: medico_id. anexos: entidade (obrigatório; o registro ao qual o arquivo pertence).",
+          "properties": {
+            "medico_id": { "$ref": "#/$defs/referencia" },
+            "medico_solicitante_id": { "$ref": "#/$defs/referencia" },
+            "consulta_id": { "$ref": "#/$defs/referencia" },
+            "substitui_id": { "$ref": "#/$defs/referencia" },
+            "entidade": { "$ref": "#/$defs/referencia" }
+          }
+        },
+        "arquivo": {
+          "type": "string",
+          "description": "Só em anexos: caminho do arquivo, relativo à raiz do projeto (ex.: acervo/fotos/receita.jpg). Máximo 25 MB."
+        },
+        "fontes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/fonte" } },
+        "confianca": { "enum": ["alta", "media", "baixa"] },
+        "conflitos": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Duplicatas e divergências entre fontes (ex.: o mesmo exame no WhatsApp e no Notion com datas diferentes)."
+        },
+        "status": { "enum": ["pendente", "aprovado", "rejeitado"], "description": "Começa \"pendente\"; o revisor muda para \"aprovado\" ou \"rejeitado\"." },
+        "nota_revisao": { "type": "string", "description": "Comentário livre do revisor." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "entidade": { "const": "anexos" } } },
+          "then": { "required": ["arquivo", "referencias"], "properties": { "referencias": { "required": ["entidade"] } } },
+          "else": { "not": { "required": ["arquivo"] } }
+        }
+      ]
+    }
+  }
+}

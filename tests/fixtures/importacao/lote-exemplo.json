@@ -1,0 +1,103 @@
+{
+  "lote": "lote-exemplo",
+  "descricao": "Lote fictício para o teste do critério 10 (carga idempotente).",
+  "itens": [
+    {
+      "chave": "prescricao:losartana-100",
+      "entidade": "prescricoes",
+      "campos": { "medicamento": "Losartana", "dose": "100 mg", "posologia": "1 comprimido de manhã", "inicio": "2025-03-10" },
+      "referencias": { "medico_id": "medico:dra-exemplo", "consulta_id": "consulta:2025-03-10-cardiologia", "substitui_id": "prescricao:losartana-50" },
+      "fontes": [{ "tipo": "whatsapp", "ref": "whatsapp:teste001", "trecho": "aumentou a losartana para 100" }],
+      "confianca": "alta",
+      "conflitos": [],
+      "status": "aprovado"
+    },
+    {
+      "chave": "prescricao:losartana-50",
+      "entidade": "prescricoes",
+      "campos": { "medicamento": "Losartana", "dose": "50 mg", "inicio": "2025-01-01", "data_aproximada": true, "fim": "2025-03-10" },
+      "referencias": { "medico_id": "medico:dra-exemplo" },
+      "fontes": [{ "tipo": "notion", "ref": "acervo/notion/Remedios.csv" }],
+      "confianca": "media",
+      "conflitos": ["Início só com mês e ano no Notion."],
+      "status": "aprovado"
+    },
+    {
+      "chave": "medico:dra-exemplo",
+      "entidade": "medicos",
+      "campos": { "nome": "Dra. Exemplo Cardio", "especialidade": "Cardiologia" },
+      "fontes": [{ "tipo": "notion", "ref": "acervo/notion/Medicos.csv" }],
+      "confianca": "alta",
+      "conflitos": [],
+      "status": "aprovado"
+    },
+    {
+      "chave": "consulta:2025-03-10-cardiologia",
+      "entidade": "consultas",
+      "campos": { "data_hora": "2025-03-10T14:30", "motivo": "Retorno", "resumo": "Pressão alta nas medições de casa.", "condutas": "Aumentar losartana; pedir hemograma." },
+      "referencias": { "medico_id": "medico:dra-exemplo" },
+      "fontes": [{ "tipo": "whatsapp", "ref": "whatsapp:teste001" }, { "tipo": "audio", "ref": "acervo/audios/consulta.opus" }],
+      "confianca": "alta",
+      "conflitos": [],
+      "status": "aprovado"
+    },
+    {
+      "chave": "exame:2025-03-12-hemograma",
+      "entidade": "exames",
+      "campos": { "data": "2025-03-12", "nome": "Hemograma completo", "categoria": "sangue", "resultado_resumo": "Normal." },
+      "referencias": { "medico_solicitante_id": "medico:dra-exemplo", "consulta_id": "consulta:2025-03-10-cardiologia" },
+      "fontes": [{ "tipo": "arquivo", "ref": "acervo/fotos/hemograma.jpg" }],
+      "confianca": "alta",
+      "conflitos": [],
+      "status": "aprovado"
+    },
+    {
+      "chave": "anexo:laudo-hemograma",
+      "entidade": "anexos",
+      "arquivo": "laudo-hemograma.txt",
+      "campos": { "data_documento": "2025-03-12", "texto_extraido": "Hemograma: hemoglobina 13,1 g/dL; plaquetopenia ausente." },
+      "referencias": { "entidade": "exame:2025-03-12-hemograma" },
+      "fontes": [{ "tipo": "whatsapp", "ref": "whatsapp:teste002" }],
+      "confianca": "alta",
+      "conflitos": [],
+      "status": "aprovado"
+    },
+    {
+      "chave": "condicao:hipertensao",
+      "entidade": "condicoes",
+      "campos": { "nome": "Hipertensão", "desde": "2020-01-01" },
+      "referencias": { "medico_id": "medico:dra-exemplo" },
+      "fontes": [{ "tipo": "notion", "ref": "acervo/notion/Condicoes.csv" }],
+      "confianca": "media",
+      "conflitos": [],
+      "status": "aprovado"
+    },
+    {
+      "chave": "ocorrencia:2025-02-20-queda",
+      "entidade": "ocorrencias",
+      "campos": { "data": "2025-02-20", "tipo": "queda", "descricao": "Escorregou no banheiro, sem fratura." },
+      "fontes": [{ "tipo": "whatsapp", "ref": "whatsapp:teste003" }],
+      "confianca": "alta",
+      "conflitos": [],
+      "status": "aprovado"
+    },
+    {
+      "chave": "ocorrencia:2025-02-21-tontura",
+      "entidade": "ocorrencias",
+      "campos": { "data": "2025-02-21", "tipo": "sintoma", "descricao": "Tontura (ainda não revisado)." },
+      "fontes": [{ "tipo": "whatsapp", "ref": "whatsapp:teste003" }],
+      "confianca": "baixa",
+      "conflitos": [],
+      "status": "pendente"
+    },
+    {
+      "chave": "medico:duplicado",
+      "entidade": "medicos",
+      "campos": { "nome": "Dra. Exemplo (duplicado)" },
+      "fontes": [{ "tipo": "whatsapp", "ref": "whatsapp:teste001" }],
+      "confianca": "baixa",
+      "conflitos": ["Mesmo médico que medico:dra-exemplo."],
+      "status": "rejeitado"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# Transcrição local dos áudios (D10). O PyAV, dependência do faster-whisper, já decodifica opus/m4a/mp3.
+faster-whisper>=1.1
+# O faster-whisper 1.2.1 chama av.open(metadata_errors=...), que o PyAV 19 removeu.
+av<16
+# Banco de fusos para o zoneinfo no Windows (America/Sao_Paulo).
+tzdata
