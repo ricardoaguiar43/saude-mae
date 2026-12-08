@@ -51,9 +51,27 @@ export function paraInputDataHora(ts: string | null | undefined): string {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
-/** Valor de <input type="datetime-local"> (horário de São Paulo, sem horário de verão desde 2019) -> ISO. */
+/**
+ * Horário local de São Paulo ("YYYY-MM-DDTHH:mm") -> ISO com o deslocamento certo daquela data
+ * (-03:00, ou -02:00 nos horários de verão que vigoraram até 2019).
+ */
+export function isoDeHorarioSP(local: string): string {
+  for (const deslocamento of ["-03:00", "-02:00"]) {
+    const iso = `${local}:00${deslocamento}`;
+    if (paraInputDataHora(iso) === local) return iso;
+  }
+  // Horário inexistente (início do horário de verão, 00:00 -> 01:00): usa -03:00.
+  return `${local}:00-03:00`;
+}
+
+/** Valor de <input type="datetime-local"> (horário de São Paulo) -> ISO. */
 export function deInputDataHora(valor: string): string {
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor) ? `${valor}:00-03:00` : valor;
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor) ? isoDeHorarioSP(valor) : valor;
+}
+
+/** Início do dia em São Paulo, como ISO. */
+export function inicioDoDiaSP(data: string): string {
+  return isoDeHorarioSP(`${data}T00:00`);
 }
 
 /** Hoje em São Paulo, "YYYY-MM-DD". */
