@@ -1,0 +1,144 @@
+"use client";
+
+import { useActionState, useEffect, useState, startTransition } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { Campo, Opcao } from "@/lib/entidades/campos";
+import type { EstadoForm } from "@/lib/entidades/acoes";
+import { MedicoPicker, type OpcaoMedico } from "./MedicoPicker";
+
+export type Valores = Record<string, string | boolean>;
+
+export function FormEntidade({
+  campos,
+  valores,
+  acao,
+  medicos,
+  consultas,
+  temDataAproximada,
+  rotuloSalvar = "Salvar",
+  children,
+}: {
+  campos: Campo[];
+  valores: Valores;
+  acao: (estado: EstadoForm, formData: FormData) => Promise<EstadoForm>;
+  medicos: OpcaoMedico[];
+  consultas: Opcao[];
+  temDataAproximada: boolean;
+  rotuloSalvar?: string;
+  children?: React.ReactNode;
+}) {
+  const [estado, formAction, enviando] = useActionState(acao, {});
+  const router = useRouter();
+  useEffect(() => {
+    if (estado.destino) router.push(estado.destino);
+  }, [estado, router]);
+  const extras = campos.filter((c) => !c.essencial);
+  const extrasPreenchidos = extras.some((c) => valores[c.nome]);
+  const [mostrarMais, setMostrarMais] = useState(extrasPreenchidos);
+  const erros = estado.erros ?? {};
+  const algumErroEmExtra = extras.some((c) => erros[c.nome]);
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    // Envio manual: o React não limpa o formulário quando a validação falha.
+    startTransition(() => formAction(fd));
+  }
+
+  const renderizar = (c: Campo) => {
+    const id = `campo-${c.nome}`;
+    const erro = erros[c.nome];
+    const valor = valores[c.nome];
+    const comum = {
+      id,
+      name: c.nome,
+      defaultValue: typeof valor === "string" ? valor : (c.padrao ?? ""),
+      "aria-invalid": erro ? true : undefined,
+      "aria-describedby": erro ? `${id}-erro` : c.ajuda ? `${id}-ajuda` : undefined,
+      required: c.obrigatorio,
+    };
+
+    if (c.tipo === "medico") {
+      return <MedicoPicker key={c.nome} nome={c.nome} rotulo={c.rotulo} medicos={medicos} valorInicial={valor as string} erro={erro} />;
+    }
+
+    let controle: React.ReactNode;
+    switch (c.tipo) {
+      case "textoLongo":
+        controle = <Textarea {...comum} rows={3} className="min-h-24" />;
+        break;
+      case "select":
+      case "consulta": {
+        const opcoes = c.tipo === "consulta" ? [{ valor: "", rotulo: "—" }, ...consultas] : (c.opcoes ?? []);
+        controle = (
+          <select {...comum} className="h-11 w-full rounded-lg border bg-background px-3">
+            {opcoes.map((o) => (
+              <option key={o.valor} value={o.valor}>{o.rotulo}</option>
+            ))}
+          </select>
+        );
+        break;
+      }
+      default: {
+        const tipo = { data: "date", dataHora: "datetime-local", email: "email", tel: "tel", texto: "text" }[c.tipo] ?? "text";
+        controle = <Input {...comum} type={tipo} className="h-11" />;
+      }
+    }
+
+    return (
+      <div key={c.nome} className="space-y-1.5">
+        <label htmlFor={id} className="text-sm font-medium">
+          {c.rotulo}
+          {c.obrigatorio && <span className="text-destructive"> *</span>}
+        </label>
+        {controle}
+        {c.ajuda && !erro && <p id={`${id}-ajuda`} className="text-xs text-muted-foreground">{c.ajuda}</p>}
+        {erro && <p id={`${id}-erro`} className="text-sm text-destructive">{erro}</p>}
+      </div>
+    );
+  };
+
+  return (
+    <form onSubmit={enviar} className="space-y-4" noValidate>
+      <div className="space-y-4 rounded-xl border bg-background p-4">
+        {campos.filter((c) => c.essencial).map(renderizar)}
+        {temDataAproximada && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="data_aproximada" defaultChecked={valores.data_aproximada === true} className="size-5" />
+            Data aproximada (só sei o mês ou o ano)
+          </label>
+        )}
+        {extras.length > 0 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setMostrarMais((v) => !v)}
+              aria-expanded={mostrarMais || algumErroEmExtra}
+              className="flex items-center gap-1 text-sm font-medium text-primary"
+            >
+              <ChevronDown className={`size-4 transition-transform ${mostrarMais || algumErroEmExtra ? "rotate-180" : ""}`} />
+              {mostrarMais || algumErroEmExtra ? "Mostrar menos" : "Mostrar mais"}
+            </button>
+            <div hidden={!(mostrarMais || algumErroEmExtra)} className="space-y-4">
+              {extras.map(renderizar)}
+            </div>
+          </>
+        )}
+      </div>
+      {children}
+      {(estado.erro || erros.prescricoes) && (
+        <p role="alert" className="text-sm text-destructive">{estado.erro ?? erros.prescricoes}</p>
+      )}
+      {Object.keys(erros).length > 0 && !estado.erro && (
+        <p className="text-sm text-destructive">Confira os campos destacados.</p>
+      )}
+      <Button type="submit" className="h-12 w-full text-base sm:w-auto sm:px-8" disabled={enviando || !!estado.destino}>
+        {enviando || estado.destino ? "Salvando…" : rotuloSalvar}
+      </Button>
+    </form>
+  );
+}

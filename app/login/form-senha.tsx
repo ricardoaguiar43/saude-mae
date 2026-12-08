@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +9,10 @@ import { entrarComSenha, type EstadoLoginSenha } from "./actions";
 
 export function FormLoginSenha({ proximo }: { proximo?: string }) {
   const [estado, acao, enviando] = useActionState<EstadoLoginSenha, FormData>(entrarComSenha, {});
+  const router = useRouter();
+  useEffect(() => {
+    if (estado.destino) router.replace(estado.destino);
+  }, [estado, router]);
   return (
     <form action={acao} className="space-y-3" aria-label="Login de teste">
       <input type="hidden" name="proximo" value={proximo ?? ""} />

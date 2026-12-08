@@ -27,7 +27,7 @@ export async function entrarComGoogle(formData: FormData) {
   redirect(data.url);
 }
 
-export type EstadoLoginSenha = { erro?: string };
+export type EstadoLoginSenha = { erro?: string; destino?: string };
 
 export async function entrarComSenha(_: EstadoLoginSenha, formData: FormData): Promise<EstadoLoginSenha> {
   if (!loginPorSenhaHabilitado()) return { erro: "Indisponível." };
@@ -40,6 +40,7 @@ export async function entrarComSenha(_: EstadoLoginSenha, formData: FormData): P
   if (error) return { erro: "E-mail ou senha inválidos." };
 
   const ok = await concluirLogin(supabase);
-  if (!ok) redirect("/login?erro=restrito");
-  redirect(destinoSeguro(formData.get("proximo") as string | null));
+  // O cliente navega (ver EstadoForm em lib/entidades/acoes.ts).
+  if (!ok) return { destino: "/login?erro=restrito" };
+  return { destino: destinoSeguro(formData.get("proximo") as string | null) };
 }
