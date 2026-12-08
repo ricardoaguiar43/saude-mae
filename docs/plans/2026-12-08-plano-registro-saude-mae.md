@@ -99,6 +99,19 @@ Um padrão único, repetido por entidade (médicos, consultas, exames, prescriç
 2. Projeto na Vercel com as variáveis de ambiente e o deploy.
 3. Testes de fumaça manuais: login Google real no celular (convidado e não convidado), envio de anexo, URL direta do bucket sem assinatura dando erro (critério 9) e o cron disparado à mão com o `CRON_SECRET`.
 
+### Notas para a fase 7 (escritas ao fim das fases 0 a 6, em 2026-12-08)
+- **Estado:** fases 0 a 6 concluídas e commitadas (um commit por fase); lint, typecheck, build, 29 testes Vitest e 44 E2E passando. Fases 7 a 9 pendentes.
+- **Ambiente local** (para rodar os testes): Docker Desktop aberto, `npx supabase start` e um `.env.local`, que não é versionado. Para recriá-lo: copie o `.env.example`; tire `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` de `npx supabase status -o env` (`API_URL`, `ANON_KEY` e `SERVICE_ROLE_KEY`); gere um `CRON_SECRET` aleatório; e acrescente `HABILITAR_LOGIN_SENHA=1`, usado pelos E2E. O `npm run test:e2e` recria o banco com o seed sozinho.
+- **Variáveis na Vercel:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_URL` (a URL pública, sem barra no fim), `CRON_SECRET` (novo, aleatório), `SMTP_USER`, `SMTP_PASS` e `LEMBRETES_REMETENTE`. **Nunca** `HABILITAR_LOGIN_SENHA`. Mesmo assim, o formulário de senha só aparece com o Supabase em 127.0.0.1/localhost.
+- **Supabase na nuvem:**
+  - `supabase db push` aplica só as migrações. O `seed.sql`, com usuários e senhas fictícios, não deve ir para a nuvem: não use `--include-seed`.
+  - Em Auth > URL Configuration: Site URL = `APP_URL`; Redirect URLs inclui `APP_URL/auth/callback`.
+  - Ligue o provedor Google com o client ID e o secret.
+  - Desligue o cadastro por e-mail e senha em Auth > Providers > Email. O app só usa Google; um cadastro avulso pela API não veria nenhum dado (RLS), mas não há motivo para deixá-lo aberto.
+- **Admin:** no SQL Editor da nuvem, `insert into public.membros (email, nome, papel, recebe_lembretes) values (lower('<e-mail Google real>'), '<nome>', 'admin', true);`. O `user_id` é gravado no primeiro login.
+- **Cron:** a Vercel envia `Authorization: Bearer <CRON_SECRET>` sozinha. Para testar à mão: `curl -H "Authorization: Bearer <CRON_SECRET>" <APP_URL>/api/cron/lembretes`, que deve responder `{"ok":true,...}`. Sem SMTP configurado, a resposta é 500 com "falha ao processar lembretes".
+- **Critério 9 à mão:** `<SUPABASE_URL>/storage/v1/object/public/anexos/<caminho de um anexo>` tem de dar erro; o caminho aparece em `anexos.storage_path`.
+
 ## Fase 8 — Importação do acervo (local)
 Pode começar logo depois da fase 1. Vale iniciar a transcrição cedo, porque ela é demorada na CPU.
 1. `importacao/requirements.txt` (`faster-whisper`) e scripts:
