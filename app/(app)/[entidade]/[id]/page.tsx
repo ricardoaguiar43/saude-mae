@@ -32,19 +32,40 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
   const titulo = linhaDaLista(entidade, registro, medicos).titulo;
   const excluido = !!registro.excluido_em;
 
-  // Prescrições ligadas à consulta (fluxo "registrar consulta").
-  let prescricoesDaConsulta: Registro[] = [];
-  if (entidade === "consultas") {
-    const supabase = await criarClienteServidor();
+  // Registros relacionados, por tipo de entidade.
+  const supabase = await criarClienteServidor();
+  const relacionados = async (tabela: "consultas" | "exames" | "prescricoes", coluna: string, ordem: string) => {
     const { data, error } = await supabase
-      .from("prescricoes")
+      .from(tabela)
       .select("*")
-      .eq("consulta_id", id)
+      .eq(coluna, id)
       .is("excluido_em", null)
-      .order("criado_em");
+      .order(ordem, { ascending: false, nullsFirst: false });
     if (error) throw error;
-    prescricoesDaConsulta = data as unknown as Registro[];
+    return data as unknown as Registro[];
+  };
+
+  let prescricoesDaConsulta: Registro[] = [];
+  let doMedico: { consultas: Registro[]; exames: Registro[]; prescricoes: Registro[] } | null = null;
+  let cadeia: { anterior: Registro | null; seguinte: Registro | null } | null = null;
+
+  if (entidade === "consultas") {
+    prescricoesDaConsulta = await relacionados("prescricoes", "consulta_id", "criado_em");
+  } else if (entidade === "medicos") {
+    const [c, e, p] = await Promise.all([
+      relacionados("consultas", "medico_id", "data_hora"),
+      relacionados("exames", "medico_solicitante_id", "data"),
+      relacionados("prescricoes", "medico_id", "inicio"),
+    ]);
+    doMedico = { consultas: c, exames: e, prescricoes: p };
+  } else if (entidade === "prescricoes") {
+    const [anterior, seguintes] = await Promise.all([
+      registro.substitui_id ? obter("prescricoes", registro.substitui_id as string) : Promise.resolve(null),
+      relacionados("prescricoes", "substitui_id", "inicio"),
+    ]);
+    cadeia = { anterior, seguinte: seguintes[0] ?? null };
   }
+  const medicosRel = doMedico ? new Map([[id, String(registro.nome)]]) : medicos;
 
   return (
     <>
@@ -88,6 +109,51 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
               vazio=""
             />
           </section>
+        )}
+
+        {cadeia && (cadeia.anterior || cadeia.seguinte || (!registro.fim && !excluido)) && (
+          <section className="space-y-2 rounded-xl border bg-background p-4 text-sm">
+            {cadeia.anterior && (
+              <p>
+                Substituiu{" "}
+                <Link href={`/prescricoes/${cadeia.anterior.id}`} className="text-primary underline-offset-4 hover:underline">
+                  {[cadeia.anterior.medicamento, cadeia.anterior.dose].filter(Boolean).join(" ")}
+                </Link>
+              </p>
+            )}
+            {cadeia.seguinte && (
+              <p>
+                Substituída por{" "}
+                <Link href={`/prescricoes/${cadeia.seguinte.id}`} className="text-primary underline-offset-4 hover:underline">
+                  {[cadeia.seguinte.medicamento, cadeia.seguinte.dose].filter(Boolean).join(" ")}
+                </Link>
+              </p>
+            )}
+            {!registro.fim && !excluido && (
+              <Link href={`/prescricoes/${id}/alterar-dose`} className={buttonVariants({ variant: "outline", className: "h-10" })}>
+                Alterar dose
+              </Link>
+            )}
+          </section>
+        )}
+
+        {doMedico && (
+          <>
+            {([
+              ["consultas", "Consultas", doMedico.consultas],
+              ["exames", "Exames pedidos", doMedico.exames],
+              ["prescricoes", "Prescrições", doMedico.prescricoes],
+            ] as const).map(([tabela, rotulo, lista]) => (
+              <section key={tabela} aria-label={rotulo} className="space-y-3">
+                <h2 className="text-lg font-semibold">{rotulo}</h2>
+                <ListaRegistros
+                  entidade={tabela}
+                  linhas={lista.map((r) => linhaDaLista(tabela, r, medicosRel))}
+                  vazio={`Nenhum registro em ${rotulo.toLowerCase()}.`}
+                />
+              </section>
+            ))}
+          </>
         )}
 
         <Anexos entidade={entidade} entidadeId={id} podeEnviar={!excluido} />

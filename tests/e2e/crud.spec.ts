@@ -35,7 +35,7 @@ async function editarEConferir(page: Page, entidade: string, campo: string, valo
 async function excluirEConferir(page: Page, entidade: string, titulo: string) {
   await page.getByRole("button", { name: "Excluir" }).click();
   await page.getByRole("button", { name: "Confirmar exclusão" }).click();
-  await expect(page).toHaveURL(new RegExp(`/${entidade}$`));
+  await expect(page).toHaveURL(new RegExp(`/${entidade === "prescricoes" ? "remedios" : entidade}$`));
   await expect(page.getByText(titulo)).toHaveCount(0);
 }
 

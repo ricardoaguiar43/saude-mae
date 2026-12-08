@@ -1,0 +1,83 @@
+import { expect, test } from "@playwright/test";
+import { entrarComo } from "./helpers";
+
+function hojeMenos(dias: number) {
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
+  const d = new Date(`${fmt.format(new Date())}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - dias);
+  return d.toISOString().slice(0, 10);
+}
+const br = (iso: string) => iso.split("-").reverse().join("/");
+
+test("critério 4 — alterar a dose encerra a anterior e o Histórico mostra as duas", async ({ page }) => {
+  const remedio = `Atenolol-${test.info().project.name}-${Date.now().toString(36)}`;
+  await entrarComo(page, "editor", "/prescricoes/novo");
+  await page.getByLabel(/^Remédio( \*)?$/).fill(remedio);
+  await page.getByLabel(/^Dose$/).fill("25 mg");
+  await page.getByLabel(/^Como tomar$/).fill("1x ao dia");
+  await page.getByLabel(/^Início$/).fill(hojeMenos(60));
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page).toHaveURL(/\/prescricoes\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+
+  await page.goto("/remedios");
+  const cartao = page.getByTestId("em-uso").getByRole("listitem").filter({ hasText: remedio });
+  await expect(cartao).toContainText("25 mg");
+  await cartao.getByRole("link", { name: "Alterar dose" }).click();
+  await expect(page).toHaveURL(/\/alterar-dose$/);
+
+  const data = hojeMenos(5);
+  await page.getByLabel(/^Nova dose( \*)?$/).fill("50 mg");
+  await page.getByLabel(/^A partir de( \*)?$/).fill(data);
+  await page.getByLabel(/^Consulta em que mudou$/).selectOption({ index: 1 });
+  await page.getByLabel(/^Motivo$/).fill("Pressão alta persistente");
+  await page.getByRole("button", { name: "Alterar dose" }).click();
+  await expect(page).toHaveURL(/\/remedios\?aba=historico$/, { timeout: 15_000 });
+
+  const grupo = page.getByRole("region", { name: remedio });
+  const itens = grupo.getByTestId("prescricao-historico");
+  await expect(itens).toHaveCount(2);
+  await expect(itens.nth(0)).toContainText("50 mg");
+  await expect(itens.nth(0)).toContainText("atual");
+  await expect(itens.nth(0)).toContainText(`${br(data)} → em uso`);
+  await expect(itens.nth(0)).toContainText("mudança de dose");
+  await expect(itens.nth(1)).toContainText("25 mg");
+  await expect(itens.nth(1)).toContainText(`${br(hojeMenos(60))} → ${br(data)}`);
+
+  // Em uso só a nova; o detalhe mostra a cadeia
+  await page.getByRole("navigation", { name: "Abas" }).getByRole("link", { name: "Em uso" }).click();
+  const emUso = page.getByTestId("em-uso").getByRole("listitem").filter({ hasText: remedio });
+  await expect(emUso).toHaveCount(1);
+  await expect(emUso).toContainText("50 mg");
+  await emUso.getByRole("link", { name: new RegExp(remedio) }).click();
+  await expect(page.getByText(/^Substituiu/)).toContainText("25 mg");
+});
+
+test("critério 6 — filtro 'sangue' mostra o mais recente no topo, com a data em destaque", async ({ page }) => {
+  await entrarComo(page, "editor", "/exames");
+  await page.getByRole("navigation", { name: "Filtrar por categoria" }).getByRole("link", { name: "Sangue" }).click();
+  await expect(page).toHaveURL(/categoria=sangue/);
+
+  const realizados = page.getByRole("region", { name: "Realizados" }).getByRole("listitem");
+  // seed: glicemia (hoje-20) > perfil lipídico (hoje-100) > hemograma (hoje-200); nada de urina/imagem
+  await expect(realizados.first()).toContainText("Glicemia de jejum");
+  await expect(realizados.first().getByTestId("data")).toHaveText(br(hojeMenos(20)));
+  await expect(realizados.first().getByTestId("data")).toHaveClass(/bg-primary/);
+  await expect(page.getByText("Urina tipo 1")).toHaveCount(0);
+  await expect(page.getByText("Ecocardiograma")).toHaveCount(0);
+  const ordem = await realizados.getByTestId("data").allTextContents();
+  const iso = ordem.map((d) => d.split("/").reverse().join("-"));
+  expect([...iso].sort().reverse()).toEqual(iso);
+
+  // o agendado (futuro) fica separado, acima
+  await expect(page.getByRole("region", { name: "Agendados" })).toContainText("TSH e T4 livre");
+});
+
+test("detalhe do médico mostra consultas, exames pedidos e prescrições", async ({ page }) => {
+  await entrarComo(page, "editor", "/medicos/00000000-0000-4000-8000-0000000000c1");
+  await expect(page.getByRole("heading", { name: "Dra. Helena Prado" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Consultas" })).toContainText("Retorno da pressão");
+  await expect(page.getByRole("region", { name: "Exames pedidos" })).toContainText("Perfil lipídico");
+  await expect(page.getByRole("region", { name: "Exames pedidos" })).toContainText("Ecocardiograma");
+  await expect(page.getByRole("region", { name: "Prescrições" })).toContainText("Losartana 100 mg");
+  await expect(page.getByRole("region", { name: "Prescrições" })).toContainText("Losartana 50 mg");
+});

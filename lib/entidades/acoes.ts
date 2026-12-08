@@ -103,7 +103,7 @@ export async function excluirEntidade(entidade: string, id: string): Promise<str
   const { error } = await supabase.from(nome).update({ excluido_em: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
   revalidatePath("/", "layout");
-  return `/${nome}`;
+  return nome === "prescricoes" ? "/remedios" : `/${nome}`;
 }
 
 export async function restaurarEntidade(entidade: string, id: string) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, startTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,11 +31,9 @@ export function FormEntidade({
   rotuloSalvar?: string;
   children?: React.ReactNode;
 }) {
-  const [estado, formAction, enviando] = useActionState(acao, {});
+  const [estado, setEstado] = useState<EstadoForm>({});
+  const [enviando, iniciar] = useTransition();
   const router = useRouter();
-  useEffect(() => {
-    if (estado.destino) router.push(estado.destino);
-  }, [estado, router]);
   const extras = campos.filter((c) => !c.essencial);
   const extrasPreenchidos = extras.some((c) => valores[c.nome]);
   const [mostrarMais, setMostrarMais] = useState(extrasPreenchidos);
@@ -45,8 +43,13 @@ export function FormEntidade({
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    // Envio manual: o React não limpa o formulário quando a validação falha.
-    startTransition(() => formAction(fd));
+    // Envio manual: o React não limpa o formulário quando a validação falha, e a navegação
+    // acontece aqui mesmo, ainda que a revalidação desmonte este formulário.
+    iniciar(async () => {
+      const r = await acao(estado, fd);
+      if (r.destino) router.push(r.destino);
+      else setEstado(r);
+    });
   }
 
   const renderizar = (c: Campo) => {
@@ -136,8 +139,8 @@ export function FormEntidade({
       {Object.keys(erros).length > 0 && !estado.erro && (
         <p className="text-sm text-destructive">Confira os campos destacados.</p>
       )}
-      <Button type="submit" className="h-12 w-full text-base sm:w-auto sm:px-8" disabled={enviando || !!estado.destino}>
-        {enviando || estado.destino ? "Salvando…" : rotuloSalvar}
+      <Button type="submit" className="h-12 w-full text-base sm:w-auto sm:px-8" disabled={enviando}>
+        {enviando ? "Salvando…" : rotuloSalvar}
       </Button>
     </form>
   );
