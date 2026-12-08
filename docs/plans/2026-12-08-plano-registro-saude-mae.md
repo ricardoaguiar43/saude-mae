@@ -115,7 +115,8 @@ Um padrão único, repetido por entidade (médicos, consultas, exames, prescriç
 ### Estado da fase 7 (2026-12-08)
 - **Feito:** remoto `origin` no GitHub e push; `supabase link` e `db push --remote` (6 migrações, sem seed; 11 tabelas, todas com RLS; bucket `anexos` privado, 25 MB); `vercel link`; na Vercel (produção), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_URL` e `CRON_SECRET`; deploy pronto em `https://saude-mae-six.vercel.app`.
 - **Fumaça feita:** `/` e `/inicio` redirecionam para `/login`; `/login` mostra "Entrar com Google" e não mostra o formulário de senha; o cron sem token dá 401; com token dá 500 "falha ao processar lembretes" (esperado sem SMTP); a URL pública do bucket dá 400 "Bucket not found".
-- **Pendente (usuário):** `SMTP_USER`, `SMTP_PASS` e `LEMBRETES_REMETENTE` na Vercel (produção) e redeploy; cadastrar o admin em `membros`; no Supabase, provedor Google, Site URL e Redirect URLs, e desligar o cadastro por e-mail e senha; login Google real no celular (convidado e não convidado); envio de um anexo e critério 9 com o `storage_path` real; cron à mão, que deve responder `{"ok":true,...}`.
+- **Feito depois, pelo usuário, e conferido:** SMTP na Vercel; admin em `membros`, já com `user_id` (o login Google real funcionou); provedor Google ligado e o cadastro por e-mail desligado (`/auth/v1/signup` responde `email_provider_disabled`). O cron com token respondeu `{"ok":true,"eventos":0,...}` (o SMTP ainda não foi exercitado, porque não havia eventos).
+- **Pendente (usuário):** login com uma conta Google não convidada (tem de ser barrada); envio de um anexo e critério 9 com o `storage_path` real; um envio real de lembrete (uma consulta agendada para amanhã e o cron à mão).
 
 ## Fase 8 — Importação do acervo (local)
 Pode começar logo depois da fase 1. Vale iniciar a transcrição cedo, porque ela é demorada na CPU.
