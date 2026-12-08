@@ -1,0 +1,149 @@
+# Plano — Registro de saúde da mãe (v1 e v1.1)
+
+## Contexto
+A spec aprovada [docs/specs/2026-12-08-registro-saude-mae.md](../specs/2026-12-08-registro-saude-mae.md) pede um registro único e online da saúde da mãe, que hoje está espalhada entre Notion, WhatsApp, áudios e fotos. A família consulta e alimenta pelo celular; o histórico nunca é sobrescrito; o acervo antigo é importado com revisão humana; e, na v1.1, o admin consulta tudo por IA via um conector MCP no Claude.ai.
+
+A pasta do projeto só tem a spec (não é repositório git). Ambiente: Node 25, npm 11, Python 3.12, Docker 28 e Vercel CLI já instalados. Faltam a CLI do Supabase (usaremos `npx supabase`) e o ffmpeg (o `faster-whisper` usa o PyAV, que já traz o decodificador).
+
+**Mudança em relação à spec (decidida agora):** o e-mail de lembrete sai por **Gmail SMTP com senha de app (nodemailer)**, e não pelo Resend, porque o Resend gratuito sem domínio só envia para o próprio dono. Isso altera a D16 e as variáveis: `RESEND_API_KEY` vira `SMTP_USER` e `SMTP_PASS`. A spec será atualizada na fase 0.
+
+## Stack e convenções
+- Next.js (App Router, TypeScript, versão estável atual), Tailwind e shadcn/ui, `@supabase/ssr`, zod nos formulários e Server Actions nas gravações.
+- Supabase local (Docker, via `npx supabase start`) para desenvolver e testar; as migrações em `supabase/migrations/` são a fonte da verdade e sobem para o projeto na nuvem com `supabase db push`.
+- Testes: Vitest (unidade e banco, rodando contra o Supabase local) e Playwright (E2E, viewports de 390 px e 1280 px).
+- Nomes de tabelas, colunas e rotas em português, como na spec. Fuso `America/Sao_Paulo`: `data_hora` como `timestamptz` e datas como `date`.
+- `.gitignore` desde o primeiro commit: `.env*`, `acervo/`, `importacao/revisao/`, `importacao/trabalho/`.
+
+## Estrutura alvo
+```
+app/                      rotas (login, (app)/inicio, linha-do-tempo, consultas, exames, remedios, medicos, condicoes, ocorrencias, familia, preferencias, api/cron/lembretes, api/mcp)
+components/               UI compartilhada (FormEntidade, Anexos, HistoricoAlteracoes, MedicoPicker, BottomNav)
+lib/supabase/             clientes server/browser/admin
+lib/entidades/            schemas zod e consultas por entidade
+lib/email/                interface EnviadorEmail + implementação SMTP + fake de teste
+supabase/migrations/      SQL
+supabase/seed.sql         dados de teste
+tests/db, tests/e2e       Vitest e Playwright
+importacao/               scripts Python e TS da carga (sem dados)
+docs/plans/               este plano
+```
+
+## Fase 0 — Preparação
+1. `git init`, `.gitignore`, atualizar a D16 e as variáveis de ambiente na spec.
+2. Criar o app Next.js (TS, Tailwind, ESLint) e instalar shadcn/ui, `@supabase/ssr`, `@supabase/supabase-js`, zod, nodemailer, `browser-image-compression`, Vitest e Playwright.
+3. `npx supabase init` e `npx supabase start`; criar `.env.local` com as chaves locais.
+4. Scripts npm: `dev`, `build`, `lint`, `test` (Vitest), `test:e2e` (Playwright), `db:reset`.
+5. **Ações do usuário** (checklist neste plano, podem correr em paralelo às fases 1 a 5): criar o projeto Supabase (região São Paulo), o cliente OAuth no Google Cloud (redirect para o Supabase), o projeto na Vercel e a senha de app da conta Gmail remetente.
+
+## Fase 1 — Banco (migrações)
+1. Extensões `unaccent` e `pg_trgm`; função `f_unaccent` imutável (wrapper) para usar em colunas geradas.
+2. Tipos enum: papel, status de consulta e de exame, modalidade, tipo de condição, status de condição e tipo de ocorrência. Categorias de exame ficam como `text` com `check`, para facilitar mudanças.
+3. Tabela `membros` e as tabelas de conteúdo da spec, com as colunas comuns (`id`, `criado_em`, `criado_por`, `atualizado_em`, `atualizado_por`, `origem`, `origem_ref` com índice único parcial, `excluido_em`) e `data_aproximada boolean default false` em consultas, exames, prescrições e ocorrências.
+4. Funções `security definer`: `membro_atual()` (pelo `auth.uid()` e, na falta dele, pelo e-mail do JWT), `is_membro_ativo()` e `is_admin()`.
+5. Triggers:
+   - `before insert/update`: preenche `criado_por`, `atualizado_em` e `atualizado_por`; impede que um editor limpe `excluido_em` (restaurar é só para o admin).
+   - `after update/delete`: grava `antes` e `depois` em `historico_alteracoes`, aplicado em todas as tabelas de conteúdo.
+6. RLS em todas as tabelas: membros ativos fazem `select`, `insert` e `update` no conteúdo; `membros` só é gerida pelo admin (cada membro lê e altera só o próprio `recebe_lembretes`); `historico_alteracoes` só para leitura; `lembretes_enviados` só pelo service role. Não há policy de `delete` para usuários, porque a exclusão é lógica.
+7. Função `alterar_dose(prescricao_id, nova_dose, posologia, data, consulta_id, medico_id, motivo)`, que encerra a anterior e cria a nova com `substitui_id` numa transação só.
+8. Views (com `security_invoker`): `linha_do_tempo` (união de consultas, exames, prescrições, condições e ocorrências, com tipo, data, título e resumo, sem os excluídos) e `prescricoes_em_uso`.
+9. Busca: coluna gerada `busca tsvector` (`portuguese` mais `f_unaccent`) em cada tabela com texto, em `anexos.texto_extraido` e em `mensagens_importadas.texto`, com índices GIN, e a função `buscar(termo, tipos[], de, ate)`, que devolve resultados unificados. Um acerto num anexo aponta para a entidade-mãe dele.
+10. `COMMENT ON` em toda tabela e coluna, já em português (serve à tela e ao `descrever_esquema` da v1.1).
+11. Storage: bucket privado `anexos` com `file_size_limit` de 25 MB e policies de leitura e escrita só para membros ativos. Caminho: `{entidade_tipo}/{entidade_id}/{uuid}-{nome}`.
+12. `seed.sql`: um admin, um editor, um e-mail não convidado e alguns médicos, consultas, exames (vários "sangue") e prescrições.
+13. **Testes de banco (Vitest):** critério 2 (anon e não membro veem zero linhas em todas as tabelas), critério 5 (edição gera histórico com antes e depois), `alterar_dose`, restauração bloqueada para editor e unicidade de `origem_ref`.
+
+## Fase 2 — Autenticação e esqueleto
+1. Clientes Supabase (server, browser e admin) e middleware/proxy que renova a sessão e redireciona quem não está logado para `/login`.
+2. `/login` com "Entrar com Google". A rota `/auth/callback` troca o código, confere o e-mail em `membros` (ativo), grava `user_id` no primeiro acesso, e, se não for convidado ou estiver desativado, encerra a sessão e mostra "Acesso restrito. Peça um convite ao administrador.".
+3. Layout mobile-first: barra inferior (Início, Linha do tempo, Novo, Remédios, Mais) e menu "Mais" com as demais listas, Família e Preferências.
+4. Telas **Família** (admin: convidar por e-mail, papel, ativo, recebe lembretes) e **Preferências**.
+5. Tela de indisponibilidade quando o Supabase não responde (error boundary e checagem de erro de conexão).
+6. **E2E:** a sessão de teste é criada por senha no Supabase local para os usuários do seed, já que o Google real não é automatizável. Testes: convidado entra; não convidado e desativado são barrados no callback. O login com o Google de verdade é conferido à mão no deploy (fase 7).
+
+## Fase 3 — Entidades (CRUD)
+Um padrão único, repetido por entidade (médicos, consultas, exames, prescrições, condições e ocorrências):
+- `lib/entidades/<entidade>.ts`: schema zod (essenciais primeiro), as consultas de lista e de detalhe e as Server Actions criar, editar, excluir (lógica) e restaurar (admin).
+- Rotas `/<entidade>`, `/<entidade>/novo`, `/<entidade>/[id]` e `/<entidade>/[id]/editar`.
+- Componentes compartilhados:
+  - `FormEntidade`, com campos curtos, "mostrar mais" e checkbox de data aproximada.
+  - `MedicoPicker`, que busca e cria um médico ali mesmo, só com o nome.
+  - `Anexos`: envio direto ao Storage por `createSignedUploadUrl` (evita o limite de corpo da Vercel), compressão de imagem no navegador, visualização de imagem e PDF, player de áudio e a transcrição, sempre por URL assinada de 5 minutos.
+  - `HistoricoAlteracoes`, que mostra quem criou, quem editou e o diff de cada alteração.
+- Fluxo "registrar consulta": no formulário da consulta, a seção "adicionar ou alterar prescrição" cria prescrições ligadas à consulta.
+- **E2E (critério 3):** um CRUD por entidade em 390 px e um em desktop.
+
+## Fase 4 — Telas específicas
+1. **Remédios:** abas "Em uso" (`prescricoes_em_uso`) e "Histórico" (agrupado por medicamento, com a cadeia de `substitui_id`, dose, período, médico e consulta) e o formulário "Alterar dose", que chama a RPC `alterar_dose`.
+2. **Exames:** filtro por categoria, ordenado pela data decrescente, com a data em destaque no primeiro item.
+3. **Médicos (detalhe):** consultas, exames pedidos e prescrições do médico.
+4. **E2E:** critério 4 (alterar a dose e ver as duas no Histórico) e critério 6 (o filtro "sangue" mostra o mais recente no topo).
+
+## Fase 5 — Linha do tempo, busca e Início
+1. `/linha-do-tempo`: a view com paginação por cursor, os filtros por tipo e período e a caixa de busca, que usa `buscar()` quando há termo.
+2. `/inicio`: "Próximos" (consultas e exames agendados a partir de hoje) e as últimas entradas.
+3. **Teste do critério 7:** um anexo com uma palavra só na transcrição é achado pela busca, que leva ao registro.
+
+## Fase 6 — Lembretes
+1. `lib/email`: a interface `EnviadorEmail`, a implementação com nodemailer no SMTP do Gmail (`SMTP_USER`, `SMTP_PASS`, `LEMBRETES_REMETENTE`) e um fake para os testes.
+2. `GET /api/cron/lembretes`: exige `Authorization: Bearer ${CRON_SECRET}`, faz o ping no banco e busca consultas e exames `agendad*` para amanhã (no fuso de São Paulo). Para cada membro ativo com `recebe_lembretes`, verifica `lembretes_enviados` e envia. Um sucesso grava `enviado_em`; uma falha grava `erro` sem `enviado_em`, e o índice único parcial (evento, membro) `where enviado_em is not null` permite tentar de novo.
+3. `vercel.json`: cron diário `0 10 * * *` (7h em Brasília; o plano Hobby permite um por dia).
+4. **Teste do critério 8**, com o enviador fake: um e-mail por membro optante na primeira execução e nenhum na segunda.
+
+## Fase 7 — Deploy
+1. `supabase link` e `db push` para o projeto na nuvem; configurar o provedor Google e as URLs de redirect no Supabase; cadastrar o admin em `membros`.
+2. Projeto na Vercel com as variáveis de ambiente e o deploy.
+3. Testes de fumaça manuais: login Google real no celular (convidado e não convidado), envio de anexo, URL direta do bucket sem assinatura dando erro (critério 9) e o cron disparado à mão com o `CRON_SECRET`.
+
+## Fase 8 — Importação do acervo (local)
+Pode começar logo depois da fase 1. Vale iniciar a transcrição cedo, porque ela é demorada na CPU.
+1. `importacao/requirements.txt` (`faster-whisper`) e scripts:
+   - `extrair_whatsapp.py`: lê o `_chat.txt` nos formatos Android e iOS e gera `trabalho/mensagens.jsonl` (data/hora, autor, texto, mídia referenciada).
+   - `transcrever.py`: `faster-whisper` em português (modelo `medium`, int8, CPU, ajustável) para cada áudio, gerando `trabalho/transcricoes/*.json` com o texto e a confiança média.
+2. **Claude Code** lê as mensagens, as transcrições, as fotos e PDFs e o Notion exportado, e escreve `revisao/lote-*.json` seguindo `importacao/schema-revisao.json`. Cada item traz `chave` (vira `origem_ref`), `entidade`, `campos`, `fontes[]`, `confianca`, `conflitos[]`, `status: "pendente"` e referências a outros itens pela `chave`. Cada lote ganha também um `lote-*.md` legível para a revisão.
+3. O usuário revisa e marca os itens como `aprovado` ou `rejeitado`.
+4. `importacao/carregar.ts` (Node, reusa os schemas zod do app, usa o service role):
+   - valida;
+   - grava na ordem médicos, consultas, exames, prescrições (resolvendo `substitui_id`), condições, ocorrências, anexos e mensagens, com upsert por `origem_ref` e `origem = 'importacao'`;
+   - sobe os anexos para um caminho determinístico (sem duplicar);
+   - grava `mensagens_importadas`;
+   - tem um modo `--simular`.
+5. **Critério 10:** um teste que roda a carga duas vezes sobre um lote de exemplo e não acha duplicatas, mais a conferência de uma amostra pelo usuário.
+
+## Fase 9 — v1.1: MCP somente leitura
+1. Migração: role `mcp_leitor` (LOGIN, senha) com `SELECT` só nas tabelas e views de conteúdo, sem `membros` nem `auth`, policies RLS `for select to mcp_leitor` e `default_transaction_read_only = on` e `statement_timeout = '5s'` no próprio role.
+2. `app/api/mcp/[transport]/route.ts` com o `mcp-handler` (Vercel) e o driver `pg` no `MCP_READONLY_DATABASE_URL` (pooler do Supabase). Ferramentas:
+   - `descrever_esquema`: lê os `COMMENT ON`.
+   - `consultar_sql`: aceita só uma instrução `SELECT`/`WITH`, validada por um parser (`pgsql-ast-parser` ou `libpg-query`), roda dentro de `BEGIN READ ONLY` e limita a 200 linhas.
+   - `buscar_texto`: chama `buscar()`.
+   - `abrir_registro`: devolve o registro e `APP_URL/<entidade>/<id>`.
+
+   Resultados vazios voltam com uma mensagem explícita.
+3. OAuth exigido pelo conector do Claude.ai. **Spike primeiro:** usar o Supabase Auth como servidor OAuth 2.1 (login Google, registro dinâmico de cliente) e validar o token no endpoint com `withMcpAuth`, aceitando só `MCP_ALLOWED_EMAIL` e devolvendo 403 aos demais. Se o recurso do Supabase não servir, implementar um servidor OAuth mínimo no próprio Next.js. As variáveis finais entram na spec.
+4. **Testes:** critério 13 (rejeita INSERT, UPDATE, DELETE, DDL e várias instruções; o role não lê `membros`) e critério 12 e 14 à mão no Claude.ai, com as três perguntas da spec sobre os dados reais.
+
+## Verificação geral
+- A cada fase: `npm run lint`, `npm run build`, `npm test` e `npm run test:e2e` contra o Supabase local (`npm run db:reset` recria o banco com o seed).
+- Mapa dos critérios de aceite:
+
+  | Critério | Onde é verificado |
+  |---|---|
+  | 1 | Fase 2 (E2E) e fase 7 (manual) |
+  | 2 e 5 | Fase 1 |
+  | 3 | Fase 3 |
+  | 4 e 6 | Fase 4 |
+  | 7 | Fase 5 |
+  | 8 | Fase 6 |
+  | 9 | Fase 3 (teste) e fase 7 (manual) |
+  | 10 | Fase 8 |
+  | 11 | Toda fase, mais um `git grep` por chaves antes de cada commit |
+  | 12 a 14 | Fase 9 |
+- Antes de dizer que uma fase terminou, rodar a skill `verification-before-completion`. A UI é conferida com o `playwright-cli` (capturas em 390 px).
+
+## Desvios
+
+Decisões do usuário no início da execução (2026-12-08): executar só as fases 0 a 6 nesta sessão; um commit por fase; e-mails fictícios no seed (o e-mail real do admin entra só na fase 7).
+
+| Tarefa | O que mudou | Por quê |
+|---|---|---|
+| 0.2 | `cacheComponents` e `partialPrefetching`, que o `create-next-app` 16.5 liga por padrão, foram desligados no `next.config.ts`. | Todas as telas leem a sessão e mostram dados por usuário, então um shell estático não ajuda, e cada leitura de cookie exigiria `Suspense`. Sem mudança visível ao usuário. |
+| 0.2 | A CLI do Supabase foi instalada como devDependency (`supabase`) em vez de baixada pelo `npx` a cada chamada; `dotenv` também entrou como devDependency, para os testes lerem o `.env.local`. | Versão fixa e reprodutível; os comandos continuam sendo `npx supabase ...`. |

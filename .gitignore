@@ -1,0 +1,37 @@
+# segredos
+.env*
+!.env.example
+
+# dados pessoais (acervo e importação)
+acervo/
+importacao/revisao/
+importacao/trabalho/
+
+# dependências e build
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# testes
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+coverage/
+
+# supabase local
+supabase/.branches
+supabase/.temp
+
+# python
+__pycache__/
+.venv/
+
+# sistema
+.DS_Store
+Thumbs.db
+*.log
+.vercel
