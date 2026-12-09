@@ -209,6 +209,13 @@ async function existentesPorRef(svc: SupabaseClient, tabela: string, refs: strin
   return mapa;
 }
 
+/** O Postgres não aceita o caractere nulo em text; a extração de alguns PDFs o produz. */
+function semNulos(dados: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(dados).map(([k, v]) => [k, typeof v === "string" ? v.replaceAll("\u0000", "") : v]),
+  );
+}
+
 function igual(a: unknown, b: unknown): boolean {
   if ((a ?? null) === null && (b ?? null) === null) return true;
   if (typeof a === "string" && typeof b === "string") {
@@ -411,7 +418,7 @@ export async function carregar(svc: SupabaseClient, lotes: LoteLido[], opcoes: O
     log(`${tabela}: ${itens.length} itens aprovados`);
 
     for (const p of itens) {
-      const linha: Record<string, unknown> = { ...p.dados, origem: "importacao", origem_ref: p.item.chave };
+      const linha: Record<string, unknown> = { ...semNulos(p.dados), origem: "importacao", origem_ref: p.item.chave };
       let entidadeDoVinculo: { entidade_tipo: NomeEntidade; entidade_id: string } | null = null;
 
       for (const [nome, ref] of Object.entries(p.item.referencias ?? {})) {
@@ -484,7 +491,7 @@ export async function carregar(svc: SupabaseClient, lotes: LoteLido[], opcoes: O
       const linha: Record<string, unknown> = {
         data_hora: m.data_hora,
         autor: m.autor ?? null,
-        texto: m.texto ?? null,
+        texto: m.texto ? m.texto.replaceAll("\u0000", "") : null,
         midia_ref: m.midia ?? null,
         entidade_tipo: v?.entidade_tipo ?? null,
         entidade_id: v?.entidade_id ?? null,

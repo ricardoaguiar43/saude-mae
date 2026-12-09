@@ -150,6 +150,20 @@ describe("critério 10 — carga da importação", () => {
     expect(await porRef("mensagens_importadas", k("whatsapp:teste001"))).toHaveLength(0);
   });
 
+  it("remove o caractere nulo de textos extraídos (o Postgres não o aceita)", async () => {
+    const svc = clienteServico();
+    const { lote, mensagens, k } = fixture();
+    const anexo = lote.itens.find((i: { chave: string }) => i.chave === k("anexo:laudo-hemograma"));
+    anexo.campos.texto_extraido = "Relatório\u0000 médico";
+    mensagens[0].texto = "texto\u0000 com nulo";
+    const rel = await carregar(svc, lotes(lote), { raiz: PASTA, mensagens });
+    expect(rel.erros).toEqual([]);
+    const [linha] = await porRef("anexos", k("anexo:laudo-hemograma"));
+    expect(linha.texto_extraido).toBe("Relatório médico");
+    const [m] = await porRef("mensagens_importadas", mensagens[0].ref);
+    expect(m.texto).toBe("texto com nulo");
+  });
+
   it("aceita referência a item de lote anterior já carregado e a uuid de registro do app", async () => {
     const svc = clienteServico();
     const { lote, mensagens, k } = fixture();
