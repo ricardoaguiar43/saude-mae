@@ -3,6 +3,8 @@
 //   npx tsx importacao/carregar.ts [--simular] [--revisao importacao/revisao]
 //       [--mensagens importacao/trabalho/mensagens.jsonl] [--env .env.local] [--confirmar-remoto]
 //
+// Mensagens listadas em <revisao>/mensagens-excluidas.txt (uma ref por linha) não são gravadas.
+//
 // Lê SUPABASE_URL (ou NEXT_PUBLIC_SUPABASE_URL) e SUPABASE_SERVICE_ROLE_KEY do arquivo --env.
 // Um Supabase que não é local (nuvem) só recebe gravações com --confirmar-remoto.
 import { existsSync, readFileSync } from "node:fs";
@@ -60,6 +62,15 @@ async function main() {
     }
     mensagens = lidas.mensagens;
     console.log(`Mensagens: ${mensagens.length} (${arqMensagens})`);
+    // Mensagens que não devem ir para o banco (dado sensível): uma ref por linha em <revisao>/mensagens-excluidas.txt.
+    const arqExcluidas = path.join(values.revisao, "mensagens-excluidas.txt");
+    if (existsSync(arqExcluidas)) {
+      const excluidas = new Set(
+        readFileSync(arqExcluidas, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")),
+      );
+      mensagens = mensagens.filter((m) => !excluidas.has(m.ref));
+      console.log(`Mensagens excluídas da carga: ${excluidas.size} (${arqExcluidas})`);
+    }
   } else if (values.mensagens) {
     throw new Error(`Arquivo de mensagens não encontrado: ${values.mensagens}`);
   }

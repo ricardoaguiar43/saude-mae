@@ -11,7 +11,7 @@ export const consultaSchema = z.object({
   status: enumPadrao(STATUS_CONSULTA, "realizada"),
   medico_id: idOpcional(),
   motivo: textoOpcional(500),
-  resumo: textoOpcional(),
+  resumo: textoOpcional(12000), // resumos por tópicos espelhando a consulta inteira (ex.: 19/11/2026)
   condutas: textoOpcional(),
   local: textoOpcional(300),
   modalidade: enumPadrao(MODALIDADES, "presencial"),
