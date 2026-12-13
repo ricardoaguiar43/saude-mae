@@ -35,3 +35,4 @@ __pycache__/
 Thumbs.db
 *.log
 .vercel
+.playwright-cli/
