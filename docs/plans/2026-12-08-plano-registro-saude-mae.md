@@ -207,6 +207,21 @@ O E2E resetava o Supabase local, que também guardava a cópia dos dados reais. 
 - O banco local principal ficou com o seed só de acesso (usuários de teste para o login local).
 - Verificação: Vitest 39/39 e E2E 50/50 no banco de testes.
 
+## Link da medicação e favoritos (2026-12-14)
+Itens 9 a 11 pedidos pelo usuário (commit `a1b0799`).
+9. **Mais:** entre Preferências e Sair, um cartão "Aplicativo para controle da medicação:" com o link para https://alerta-mae.web.app/ (abre em nova aba).
+10. **Consultas favoritas:**
+    - A estrela no cabeçalho do detalhe, ao lado de "Editar", marca e desmarca a consulta (`components/BotaoFavorito.tsx`, action `alternarFavorito` em `lib/entidades/acoes.ts`).
+    - Nas listas de consultas (Início, Consultas e detalhe do médico), a favorita tem fundo cinza leve e uma estrela âmbar ao lado do título (`destaque` em `DadosItem`).
+    - O filtro do Início ganhou "Mostrar apenas favoritos" (`?favoritas=1`).
+    - O favorito vale para toda a família. Editar a consulta não o apaga, e a troca aparece no Histórico.
+11. **Médicos favoritos:** a mesma estrela fica no detalhe do médico. O único efeito é a ordem (`compararMedicos` em `lib/entidades/ordem-medicos.ts`):
+    - primeiro os favoritos, depois os "Dr./Dra.", depois os demais;
+    - em cada grupo, ordem alfabética pelo nome sem o título;
+    - vale na lista Médicos, no dropdown do filtro do Início (que continua só com médicos que têm consulta realizada) e no seletor de médico dos formulários.
+- **Banco:** migração `20261214000300_favoritos.sql` (`favorito boolean not null default false` em `consultas` e `medicos`), aplicada no local principal (`migration up`, sem reset) e na nuvem antes do deploy do código.
+- **Verificação:** typecheck, lint, Vitest 42/42 (unitário novo de `compararMedicos`) e E2E 56/56 (novo `tests/e2e/favoritos.spec.ts`). Também conferi as telas em capturas no banco de testes.
+
 ## Ideias para discutir depois
 - **Pendências** (pedido do usuário, 2026-12-11): o app não tem onde registrar pendências ("esclarecer X com a médica", "enviar Y"). Por ora, elas entram como tópico "PENDÊNCIAS COM A DRA. ..." nas condutas da consulta. A discutir: uma entidade ou tela de pendências, com médico, consulta de origem, situação (aberta/resolvida) e, talvez, aviso pelo lembrete diário, para ver numa lista só o que falta resolver com cada médico.
 
