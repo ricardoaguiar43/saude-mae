@@ -123,14 +123,15 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
         </section>
 
         <section aria-labelledby="consultas" className="relative space-y-2">
-          <h2 id="consultas" className="text-lg font-semibold">Consultas</h2>
+          {/* scroll-mt: o filtro volta para cá (#consultas) sem a barra fixa do topo cobrir o título */}
+          <h2 id="consultas" className="scroll-mt-18 text-lg font-semibold md:scroll-mt-30">Consultas</h2>
           <details open={filtroAtivo} className="group">
             {/* o resumo fica à direita do título; o formulário abre abaixo dele */}
             <summary className="absolute top-0 right-0 flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted [&::-webkit-details-marker]:hidden">
               <SlidersHorizontal className="size-4" aria-hidden />
               Filtro{filtroAtivo ? " (ativo)" : ""}
             </summary>
-            <form action="/inicio" method="get" role="search" aria-label="Filtrar consultas" className="mb-2 space-y-3 rounded-xl border bg-background p-4">
+            <form action="/inicio#consultas" method="get" role="search" aria-label="Filtrar consultas" className="mb-2 space-y-3 rounded-xl border bg-background p-4">
               <label className="block space-y-1 text-sm">
                 <span className="text-muted-foreground">Buscar nas consultas</span>
                 <Input name="q" type="search" defaultValue={q ?? ""} placeholder="Ex.: tosse, pressão, gelo" className="h-11" />

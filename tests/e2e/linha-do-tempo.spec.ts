@@ -98,7 +98,12 @@ test("filtro das consultas do Início: texto, especialidade e médico", async ({
   // texto: busca só nas consultas, sem acento
   await form.getByLabel("Buscar nas consultas").fill("pressao");
   await form.getByRole("button", { name: "Aplicar" }).click();
-  await expect(page).toHaveURL(/q=pressao/);
+  await expect(page).toHaveURL(/q=pressao.*#consultas$/);
+  // a página abre no título "Consultas", logo abaixo da barra fixa do topo (sem ficar coberto por ela)
+  const titulo = page.getByRole("heading", { name: "Consultas" });
+  await expect(titulo).toBeInViewport();
+  const barra = (await page.locator("header").first().boundingBox())!;
+  expect((await titulo.boundingBox())!.y).toBeGreaterThanOrEqual(barra.y + barra.height);
   await expect(page.getByText("Filtro (ativo)")).toBeVisible();
   await expect(consultas).toContainText("Pressão alta");
   await expect(consultas).toContainText("Retorno da pressão");
