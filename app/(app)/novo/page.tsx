@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { Activity, CalendarCheck, FlaskConical, Mic, Pill, Stethoscope, UserRound } from "lucide-react";
+import { Activity, CalendarCheck, FlaskConical, Pill, Stethoscope, UserRound } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
 
 const OPCOES = [
   { href: "/consultas/novo", rotulo: "Consulta", desc: "Realizada ou agendada", icone: CalendarCheck },
-  { href: "/consultas/novo?agora=1", rotulo: "Consulta agora", desc: "Começa agora: gravar e fotografar", icone: Mic },
   { href: "/exames/novo", rotulo: "Exame", desc: "Resultado ou agendamento", icone: FlaskConical },
   { href: "/prescricoes/novo", rotulo: "Remédio", desc: "Nova prescrição", icone: Pill },
   { href: "/ocorrencias/novo", rotulo: "Ocorrência", desc: "Queda, sintoma, internação…", icone: Activity },

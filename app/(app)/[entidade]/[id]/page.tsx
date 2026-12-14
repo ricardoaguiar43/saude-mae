@@ -78,7 +78,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
   }
   const medicosRel = doMedico ? new Map([[id, String(registro.nome)]]) : medicos;
 
-  // Gravar e fotografar: no topo quando é a consulta de hoje ainda agendada ou quando veio de "Consulta agora".
+  // Gravar e fotografar: no topo quando é a consulta de hoje ainda agendada ou logo depois de criada (?gravar=1).
   const durante = entidade === "consultas" && !excluido;
   const duranteNoTopo =
     durante && (gravar === "1" || (registro.status === "agendada" && dataLocal(registro.data_hora as string) === hojeLocal()));

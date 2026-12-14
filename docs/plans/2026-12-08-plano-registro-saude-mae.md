@@ -237,7 +237,8 @@ Pedido do usuário para encurtar o caminho de hoje (gravação em app externo �
   - Regras puras em `lib/anexos/gravacao.ts`.
 - **iPhone:** em vez do gravador, uma orientação para gravar no app Gravador (Memos de Voz) e o botão "Anexar áudio". O motivo: o Safari para o microfone ao bloquear a tela ou trocar de app.
 - **Fotografar:** `capture="environment"` abre a câmera; a foto vai direto para os anexos. `EnviarAnexo` ganhou parâmetros, e o envio ficou em `lib/anexos/enviar.ts`.
-- **Consulta agora:** em Novo, abre `/consultas/novo?agora=1` com a data e hora atuais e a situação "realizada"; ao salvar, a consulta abre com `?gravar=1`. No Início, a consulta agendada para hoje ganha o botão "Gravar".
+- **Consulta nova:** o formulário já vem com a data e hora atuais (editáveis); ao salvar, a consulta abre com `?gravar=1` (campo oculto `_depois`), com o bloco no topo. No Início, a consulta agendada para hoje ganha o botão "Gravar".
+  - O atalho "Consulta agora" existiu só na primeira versão e foi retirado a pedido do usuário. Com a regra de salvar antes, ele só repetia "Consulta", e essas duas comodidades passaram para a consulta normal.
 - **Importação:** gravações feitas pelo app ficam com `origem = app` e não passam pelos lotes. Se a mesma gravação aparecer no WhatsApp, não importar de novo.
 - **Verificação:** typecheck, lint, Vitest 51/51 (novo `tests/unit/gravacao.test.ts`) e E2E 64/64 (novo `tests/e2e/gravacao.spec.ts`, com microfone falso do Chromium). Falta o teste de campo num Android real: 10 min com a tela apagada e o WhatsApp aberto no meio.
 - **Desvio do plano:** não usei `fake-indexeddb` no unitário. O IndexedDB real é exercitado no E2E (recarregar a página no meio e enviar a pendente).

@@ -11,12 +11,13 @@ function rotulo(page: Page, texto: string) {
 
 async function salvarForm(page: Page, entidade: string) {
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page).toHaveURL(new RegExp(`/${entidade}/${UUID}$`), { timeout: 15_000 });
+  // consulta nova abre com ?gravar=1 (bloco "Durante a consulta" no topo)
+  await expect(page).toHaveURL(new RegExp(`/${entidade}/${UUID}(\\?gravar=1)?$`), { timeout: 15_000 });
 }
 
 async function editarEConferir(page: Page, entidade: string, campo: string, valor: string, rotuloHistorico = campo) {
-  await expect(page).toHaveURL(new RegExp(`/${entidade}/${UUID}$`));
-  const detalhe = page.url();
+  await expect(page).toHaveURL(new RegExp(`/${entidade}/${UUID}(\\?gravar=1)?$`));
+  const detalhe = page.url().replace("?gravar=1", "");
   await page.getByRole("link", { name: "Editar" }).click();
   await expect(page).toHaveURL(/\/editar$/);
   const c = rotulo(page, campo);

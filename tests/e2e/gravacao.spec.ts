@@ -12,11 +12,10 @@ const PNG = Buffer.from(
   "base64",
 );
 
-/** Cria uma consulta pelo atalho "Consulta agora" e devolve o caminho dela. */
-async function consultaAgora(page: Page, motivo: string): Promise<string> {
+/** Cria uma consulta (data e hora já vêm com o momento atual) e devolve o caminho dela. */
+async function novaConsulta(page: Page, motivo: string): Promise<string> {
   await entrarComo(page, "editor", "/novo");
-  await page.getByRole("link", { name: /Consulta agora/ }).click();
-  await expect(page.getByRole("heading", { name: "Consulta agora" })).toBeVisible();
+  await page.getByRole("link", { name: /^Consulta Realizada/ }).click();
   await expect(page.getByLabel("Data e hora")).not.toHaveValue("");
   await page.getByLabel("Motivo").fill(motivo);
   await salvar(page);
@@ -36,7 +35,7 @@ async function esperarCronometro(page: Page, segundos: number) {
 test("tela preta cobre tudo e dois toques voltam aos controles", async ({ page }, info) => {
   test.setTimeout(120_000);
   page.on("dialog", (d) => void d.accept());
-  await consultaAgora(page, `Gravação E2E tela ${info.project.name}`);
+  await novaConsulta(page, `Gravação E2E tela ${info.project.name}`);
 
   const bloco = page.getByTestId("durante-consulta");
   await bloco.getByRole("button", { name: "Gravar a consulta" }).click();
@@ -53,7 +52,7 @@ test("tela preta cobre tudo e dois toques voltam aos controles", async ({ page }
 test("gravação segue ao navegar pelo app e vai para os anexos ao encerrar", async ({ page }, info) => {
   test.setTimeout(120_000);
   page.on("dialog", (d) => void d.accept());
-  const caminho = await consultaAgora(page, `Gravação E2E nav ${info.project.name}`);
+  const caminho = await novaConsulta(page, `Gravação E2E nav ${info.project.name}`);
   const bloco = page.getByTestId("durante-consulta");
 
   await bloco.getByRole("button", { name: "Gravar a consulta" }).click();
@@ -81,7 +80,7 @@ test("gravação segue ao navegar pelo app e vai para os anexos ao encerrar", as
 test("gravação interrompida por recarregar a página fica pendente e pode ser enviada", async ({ page }, info) => {
   test.setTimeout(120_000);
   page.on("dialog", (d) => void d.accept());
-  await consultaAgora(page, `Gravação E2E pendente ${info.project.name}`);
+  await novaConsulta(page, `Gravação E2E pendente ${info.project.name}`);
   const bloco = page.getByTestId("durante-consulta");
 
   await bloco.getByRole("button", { name: "Gravar a consulta" }).click();
@@ -99,7 +98,7 @@ test.describe("no iPhone", () => {
   test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1" });
 
   test("mostra Anexar áudio no lugar do gravador", async ({ page }) => {
-    await consultaAgora(page, "Gravação E2E iPhone");
+    await novaConsulta(page, "Gravação E2E iPhone");
     const bloco = page.getByTestId("durante-consulta");
     await expect(bloco.getByText("Memos de Voz")).toBeVisible();
     await expect(bloco.getByLabel("Anexar áudio")).toHaveAttribute("accept", "audio/*");

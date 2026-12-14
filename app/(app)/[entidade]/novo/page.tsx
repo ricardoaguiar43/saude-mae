@@ -25,16 +25,13 @@ export default async function NovoRegistroPage({ params, searchParams }: PagePro
     const v = sp[c.nome];
     if (typeof v === "string") valores[c.nome] = v;
   }
-  // "Consulta agora": começa neste momento e, ao salvar, abre a consulta pronta para gravar.
-  const agora = entidade === "consultas" && sp.agora === "1";
-  if (agora) {
-    valores.data_hora = paraInputDataHora(new Date().toISOString());
-    valores.status = "realizada";
-  }
+  // Consulta nova: começa com a data e hora de agora (editáveis) e, ao salvar, abre com "Durante a consulta" no topo.
+  const consulta = entidade === "consultas";
+  if (consulta && !valores.data_hora) valores.data_hora = paraInputDataHora(new Date().toISOString());
 
   return (
     <>
-      <Cabecalho titulo={agora ? "Consulta agora" : def.novo} voltar={`/${entidade}`} />
+      <Cabecalho titulo={def.novo} voltar={`/${entidade}`} />
       <FormEntidade
         campos={def.campos}
         valores={valores}
@@ -43,7 +40,7 @@ export default async function NovoRegistroPage({ params, searchParams }: PagePro
         consultas={consultas}
         temDataAproximada={def.temDataAproximada}
       >
-        {agora && <input type="hidden" name="_depois" value="gravar" />}
+        {consulta && <input type="hidden" name="_depois" value="gravar" />}
         {entidade === "consultas" && <PrescricoesDaConsulta emUso={emUso} />}
       </FormEntidade>
     </>

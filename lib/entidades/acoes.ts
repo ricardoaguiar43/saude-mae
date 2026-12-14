@@ -93,7 +93,7 @@ export async function salvarEntidade(
   }
 
   revalidatePath("/", "layout");
-  // Veio de "Consulta agora": abre a consulta com o bloco de gravação no topo.
+  // Consulta nova: abre com o bloco de gravar e fotografar no topo.
   const gravar = nome === "consultas" && !id && bruto._depois === "gravar" ? `${aviso ? "&" : "?"}gravar=1` : "";
   return { destino: `/${nome}/${registroId}${aviso}${gravar}` };
 }
