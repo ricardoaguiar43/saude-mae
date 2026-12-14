@@ -6,6 +6,7 @@ import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { BotaoFavorito } from "@/components/BotaoFavorito";
 import { Cabecalho } from "@/components/Cabecalho";
 import { DetalheCampos } from "@/components/DetalheCampos";
+import { DuranteConsulta } from "@/components/DuranteConsulta";
 import { HistoricoAlteracoes } from "@/components/HistoricoAlteracoes";
 import { ListaItens } from "@/components/ItemRegistro";
 import { ListaConsultas } from "@/components/ListaConsultas";
@@ -15,7 +16,7 @@ import { obterMembro } from "@/lib/auth/sessao";
 import { DEFS, ehEntidade } from "@/lib/entidades";
 import { excluirEntidade, restaurarEntidade } from "@/lib/entidades/acoes";
 import { consultasParaDetalhe, itemDaLista, linhaDaLista, mapaMedicos, obter, type Registro } from "@/lib/entidades/dados";
-import { dataLocal, formatarDataHora } from "@/lib/formato";
+import { dataLocal, formatarDataHora, hojeLocal } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export default async function DetalhePage({ params, searchParams }: PageProps<"/[entidade]/[id]">) {
@@ -24,7 +25,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
   const [registro, membro] = await Promise.all([obter(entidade, id), obterMembro()]);
   if (!registro) notFound();
   const def = DEFS[entidade];
-  const { aviso } = await searchParams;
+  const { aviso, gravar } = await searchParams;
 
   const [medicos, consultas] = await Promise.all([
     mapaMedicos([registro.medico_id, registro.medico_solicitante_id]),
@@ -77,6 +78,12 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
   }
   const medicosRel = doMedico ? new Map([[id, String(registro.nome)]]) : medicos;
 
+  // Gravar e fotografar: no topo quando é a consulta de hoje ainda agendada ou quando veio de "Consulta agora".
+  const durante = entidade === "consultas" && !excluido;
+  const duranteNoTopo =
+    durante && (gravar === "1" || (registro.status === "agendada" && dataLocal(registro.data_hora as string) === hojeLocal()));
+  const blocoDurante = durante && <DuranteConsulta consultaId={id} titulo={titulo} destaque={duranteNoTopo} />;
+
   return (
     <>
       <Cabecalho
@@ -112,6 +119,8 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
             )}
           </div>
         )}
+
+        {duranteNoTopo && blocoDurante}
 
         <DetalheCampos campos={def.campos} registro={registro} medicos={medicos} consultas={consultas.rotulos} consultasDia={consultas.dias} dataRef={dataRef} />
 
@@ -181,6 +190,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
           </>
         )}
 
+        {!duranteNoTopo && blocoDurante}
         <Anexos entidade={entidade} entidadeId={id} podeEnviar={!excluido} />
         <HistoricoAlteracoes tabela={entidade} registro={registro as never} campos={def.campos} />
 

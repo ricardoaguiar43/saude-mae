@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, FlaskConical, SlidersHorizontal } from "lucide-react";
+import { CalendarCheck, FlaskConical, Mic, SlidersHorizontal } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { ListaConsultas, type TrechoBusca } from "@/components/ListaConsultas";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { obterMembro } from "@/lib/auth/sessao";
 import { dadosMedicos, listarConsultas, mapaMedicos } from "@/lib/entidades/dados";
 import { compararMedicos } from "@/lib/entidades/ordem-medicos";
 import { buscarTexto } from "@/lib/entidades/linha-do-tempo";
-import { formatarData, formatarDataHora, hojeLocal, inicioDoDiaSP } from "@/lib/formato";
+import { dataLocal, formatarData, formatarDataHora, hojeLocal, inicioDoDiaSP } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 type Proximo = { tipo: "consulta" | "exame"; id: string; quando: string; ordem: string; titulo: string; detalhe: string | null };
@@ -97,8 +97,8 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
               {proximos.map((p) => {
                 const Icone = p.tipo === "consulta" ? CalendarCheck : FlaskConical;
                 return (
-                  <li key={p.id}>
-                    <Link href={`/${p.tipo === "consulta" ? "consultas" : "exames"}/${p.id}`} prefetch={false} className="flex gap-3 px-4 py-3 hover:bg-muted">
+                  <li key={p.id} className="flex items-center">
+                    <Link href={`/${p.tipo === "consulta" ? "consultas" : "exames"}/${p.id}`} prefetch={false} className="flex flex-1 gap-3 px-4 py-3 hover:bg-muted">
                       <Icone className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
                       <div className="min-w-0">
                         <p className="font-semibold tabular-nums">{p.quando}</p>
@@ -106,6 +106,15 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
                         {p.detalhe && <p className="text-sm text-muted-foreground">{p.detalhe}</p>}
                       </div>
                     </Link>
+                    {p.tipo === "consulta" && dataLocal(p.ordem) === hoje && (
+                      <Link
+                        href={`/consultas/${p.id}?gravar=1`}
+                        prefetch={false}
+                        className={buttonVariants({ variant: "outline", className: "mr-3 h-10 shrink-0" })}
+                      >
+                        <Mic /> Gravar
+                      </Link>
+                    )}
                   </li>
                 );
               })}

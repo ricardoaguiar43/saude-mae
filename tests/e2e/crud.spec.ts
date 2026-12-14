@@ -66,7 +66,7 @@ test.describe("CRUD", () => {
     const medico = `Dra. Nova ${s()}`;
     const remedio = `Paracetamol-${s()}`;
     await page.goto("/novo");
-    await page.getByRole("link", { name: /Consulta/ }).click();
+    await page.getByRole("link", { name: /^Consulta Realizada/ }).click();
     await expect(page).toHaveURL(/\/consultas\/novo$/);
 
     await rotulo(page, "Data e hora").fill("2026-11-20T10:30");

@@ -93,7 +93,9 @@ export async function salvarEntidade(
   }
 
   revalidatePath("/", "layout");
-  return { destino: `/${nome}/${registroId}${aviso}` };
+  // Veio de "Consulta agora": abre a consulta com o bloco de gravação no topo.
+  const gravar = nome === "consultas" && !id && bruto._depois === "gravar" ? `${aviso ? "&" : "?"}gravar=1` : "";
+  return { destino: `/${nome}/${registroId}${aviso}${gravar}` };
 }
 
 export async function excluirEntidade(entidade: string, id: string): Promise<string> {
