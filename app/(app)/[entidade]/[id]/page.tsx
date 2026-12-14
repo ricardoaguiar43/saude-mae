@@ -132,7 +132,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
             {cadeia.anterior && (
               <p>
                 Substituiu{" "}
-                <Link href={`/prescricoes/${cadeia.anterior.id}`} className="text-primary underline-offset-4 hover:underline">
+                <Link href={`/prescricoes/${cadeia.anterior.id}`} className="link">
                   {[cadeia.anterior.medicamento, cadeia.anterior.dose].filter(Boolean).join(" ")}
                 </Link>
               </p>
@@ -140,7 +140,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
             {cadeia.seguinte && (
               <p>
                 Substituída por{" "}
-                <Link href={`/prescricoes/${cadeia.seguinte.id}`} className="text-primary underline-offset-4 hover:underline">
+                <Link href={`/prescricoes/${cadeia.seguinte.id}`} className="link">
                   {[cadeia.seguinte.medicamento, cadeia.seguinte.dose].filter(Boolean).join(" ")}
                 </Link>
               </p>

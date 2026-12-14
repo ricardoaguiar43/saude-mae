@@ -61,14 +61,14 @@ export async function Anexos({ entidade, entidadeId, podeEnviar = true }: { enti
               )}
               {url && mime === "application/pdf" && (
                 <>
-                  <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline">
+                  <a href={url} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-2 text-sm">
                     <FileText className="size-4" aria-hidden /> Abrir PDF
                   </a>
                   <iframe src={url} title={a.nome_arquivo} className="hidden h-96 w-full rounded-lg border md:block" />
                 </>
               )}
               {url && !mime.startsWith("image/") && !mime.startsWith("audio/") && mime !== "application/pdf" && (
-                <a href={url} target="_blank" rel="noreferrer" className="text-sm text-primary underline-offset-4 hover:underline">Abrir arquivo</a>
+                <a href={url} target="_blank" rel="noreferrer" className="link text-sm">Abrir arquivo</a>
               )}
               {a.texto_extraido && (
                 <details className="text-sm">

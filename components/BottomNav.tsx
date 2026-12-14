@@ -23,7 +23,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:border-t-0 md:border-b md:pb-0"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:bg-transparent md:pb-0"
     >
       <ul className="mx-auto flex max-w-3xl items-stretch justify-around md:justify-start md:gap-1 md:px-4">
         {ITENS.map(({ href, rotulo, icone: Icone, destaque }) => (

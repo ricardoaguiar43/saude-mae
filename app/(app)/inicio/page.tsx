@@ -1,15 +1,29 @@
 import Link from "next/link";
-import { CalendarCheck, FlaskConical } from "lucide-react";
+import { CalendarCheck, FlaskConical, SlidersHorizontal } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
-import { ListaConsultas } from "@/components/ListaConsultas";
+import { ListaConsultas, type TrechoBusca } from "@/components/ListaConsultas";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { obterMembro } from "@/lib/auth/sessao";
-import { listarConsultas, mapaMedicos } from "@/lib/entidades/dados";
+import { dadosMedicos, listarConsultas, mapaMedicos } from "@/lib/entidades/dados";
+import { buscarTexto } from "@/lib/entidades/linha-do-tempo";
 import { formatarData, formatarDataHora, hojeLocal, inicioDoDiaSP } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 type Proximo = { tipo: "consulta" | "exame"; id: string; quando: string; ordem: string; titulo: string; detalhe: string | null };
 
-export default async function InicioPage() {
+const UUID = /^[0-9a-f-]{36}$/i;
+const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const SELECT = "h-11 w-full rounded-lg border bg-background px-3 text-sm";
+
+export default async function InicioPage({ searchParams }: PageProps<"/inicio">) {
+  const sp = await searchParams;
+  const q = um(sp.q)?.trim().slice(0, 200) || null;
+  const especialidade = um(sp.especialidade)?.trim() || null;
+  const medicoId = um(sp.medico);
+  const medico = medicoId && UUID.test(medicoId) ? medicoId : null;
+  const filtroAtivo = !!(q || especialidade || medico);
+
   const membro = await obterMembro();
   const supabase = await criarClienteServidor();
   const hoje = hojeLocal();
@@ -35,6 +49,24 @@ export default async function InicioPage() {
   ]);
   for (const r of [consultas, exames]) if (r.error) throw r.error;
   const realizadas = todas.filter((c) => c.status !== "agendada");
+
+  // Filtro das consultas: texto (busca só em consultas, inclusive nos anexos delas), especialidade e médico.
+  const medicosConsultas = await dadosMedicos(realizadas.map((c) => c.medico_id));
+  const opcoesMedicos = [...medicosConsultas].sort((a, b) => a[1].nome.localeCompare(b[1].nome, "pt-BR"));
+  const especialidades = [...new Set(opcoesMedicos.map(([, m]) => m.especialidade).filter((e): e is string => !!e))].sort((a, b) =>
+    a.localeCompare(b, "pt-BR"),
+  );
+  let trechos: Map<string, TrechoBusca> | undefined;
+  if (q) {
+    const achados = await buscarTexto({ tipos: ["consulta"], de: null, ate: null, q });
+    trechos = new Map(achados.map((a) => [a.id, { trecho: a.trecho ?? null, via: a.via ?? null }]));
+  }
+  const filtradas = realizadas.filter(
+    (c) =>
+      (!medico || c.medico_id === medico) &&
+      (!especialidade || medicosConsultas.get(c.medico_id as string)?.especialidade === especialidade) &&
+      (!trechos || trechos.has(c.id)),
+  );
 
   const medicos = await mapaMedicos(consultas.data!.map((c) => c.medico_id));
   const proximos: Proximo[] = [
@@ -78,12 +110,57 @@ export default async function InicioPage() {
           )}
         </section>
 
-        <section aria-labelledby="consultas" className="space-y-2">
-          <div className="flex items-baseline justify-between">
-            <h2 id="consultas" className="text-lg font-semibold">Consultas</h2>
-            <Link href="/linha-do-tempo" className="text-sm text-primary underline-offset-4 hover:underline">Pesquisar</Link>
-          </div>
-          <ListaConsultas consultas={realizadas} vazio="Nenhuma consulta registrada." testId="consultas" />
+        <section aria-labelledby="consultas" className="relative space-y-2">
+          <h2 id="consultas" className="text-lg font-semibold">Consultas</h2>
+          <details open={filtroAtivo} className="group">
+            {/* o resumo fica à direita do título; o formulário abre abaixo dele */}
+            <summary className="absolute top-0 right-0 flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted [&::-webkit-details-marker]:hidden">
+              <SlidersHorizontal className="size-4" aria-hidden />
+              Filtro{filtroAtivo ? " (ativo)" : ""}
+            </summary>
+            <form action="/inicio" method="get" role="search" aria-label="Filtrar consultas" className="mb-2 space-y-3 rounded-xl border bg-background p-4">
+              <label className="block space-y-1 text-sm">
+                <span className="text-muted-foreground">Buscar nas consultas</span>
+                <Input name="q" type="search" defaultValue={q ?? ""} placeholder="Ex.: tosse, pressão, gelo" className="h-11" />
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1 text-sm">
+                  <span className="text-muted-foreground">Especialidade</span>
+                  <select name="especialidade" defaultValue={especialidade ?? ""} className={SELECT}>
+                    <option value="">Todas</option>
+                    {especialidades.map((e) => (
+                      <option key={e} value={e}>{e}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1 text-sm">
+                  <span className="text-muted-foreground">Médico</span>
+                  <select name="medico" defaultValue={medico ?? ""} className={SELECT}>
+                    <option value="">Todos</option>
+                    {opcoesMedicos.map(([id, m]) => (
+                      <option key={id} value={id}>{m.especialidade ? `${m.nome} — ${m.especialidade}` : m.nome}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" className="h-10">Aplicar</Button>
+                <Link href="/inicio" className={buttonVariants({ variant: "ghost", className: "h-10" })}>Limpar</Link>
+              </div>
+            </form>
+          </details>
+          {filtroAtivo && (
+            <p className="text-sm text-muted-foreground" role="status">
+              {filtradas.length === 1 ? "1 consulta" : `${filtradas.length} consultas`}
+            </p>
+          )}
+          <ListaConsultas
+            consultas={filtradas}
+            medicos={medicosConsultas}
+            trechos={trechos}
+            vazio={filtroAtivo ? "Nenhuma consulta neste filtro." : "Nenhuma consulta registrada."}
+            testId="consultas"
+          />
         </section>
       </div>
     </>

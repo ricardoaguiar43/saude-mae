@@ -40,14 +40,14 @@ export function DetalheCampos({
           break;
         case "medico":
           valor = (
-            <Link href={`/medicos/${v}`} className="text-primary underline-offset-4 hover:underline">
+            <Link href={`/medicos/${v}`} className="link">
               {medicos.get(v as string) ?? "médico"}
             </Link>
           );
           break;
         case "consulta":
           valor = (
-            <Link href={`/consultas/${v}`} className="text-primary underline-offset-4 hover:underline">
+            <Link href={`/consultas/${v}`} className="link">
               {consultas.get(v as string) ?? "consulta"}
             </Link>
           );
@@ -57,7 +57,7 @@ export function DetalheCampos({
             <span className="whitespace-pre-wrap">
               {ligarConsultas(String(v), consultasDia, dataRef, registro.id as string).map((t, i) =>
                 t.href ? (
-                  <Link key={i} href={t.href} className="text-primary underline underline-offset-4">
+                  <Link key={i} href={t.href} className="link">
                     {t.texto}
                   </Link>
                 ) : (

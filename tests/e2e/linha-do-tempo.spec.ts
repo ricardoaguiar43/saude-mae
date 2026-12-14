@@ -84,7 +84,34 @@ test("Início mostra os próximos agendados e as consultas", async ({ page }) =>
 
   // barra: Início, Médicos, Novo, Pesquisa, Mais
   await expect(nav(page).getByRole("link")).toHaveText(["Início", "Médicos", "Novo", "Pesquisa", "Mais"]);
-  await page.getByRole("link", { name: "Pesquisar" }).click();
+  await nav(page).getByRole("link", { name: "Pesquisa" }).click();
   await expect(page).toHaveURL(/\/linha-do-tempo$/);
   await expect(page.getByRole("heading", { name: "Pesquisa" })).toBeVisible();
+});
+
+test("filtro das consultas do Início: texto, especialidade e médico", async ({ page }) => {
+  await entrarComo(page, "editor", "/inicio");
+  const consultas = page.getByTestId("consultas");
+  await page.getByText("Filtro", { exact: true }).click();
+  const form = page.getByRole("search", { name: "Filtrar consultas" });
+
+  // texto: busca só nas consultas, sem acento
+  await form.getByLabel("Buscar nas consultas").fill("pressao");
+  await form.getByRole("button", { name: "Aplicar" }).click();
+  await expect(page).toHaveURL(/q=pressao/);
+  await expect(page.getByText("Filtro (ativo)")).toBeVisible();
+  await expect(consultas).toContainText("Pressão alta");
+  await expect(consultas).toContainText("Retorno da pressão");
+  await expect(consultas).not.toContainText("Revisão geral");
+
+  // médico: só as consultas dele
+  await page.goto("/inicio");
+  await page.getByText("Filtro", { exact: true }).click();
+  await form.getByLabel("Médico").selectOption({ label: "Dra. Helena Prado — Cardiologia" });
+  await form.getByRole("button", { name: "Aplicar" }).click();
+  await expect(consultas.getByRole("listitem")).toHaveCount(2);
+  await expect(consultas).not.toContainText("Revisão geral");
+
+  await page.getByRole("link", { name: "Limpar" }).click();
+  await expect(page).toHaveURL(/\/inicio$/);
 });
