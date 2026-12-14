@@ -1,8 +1,9 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
-import { config } from "dotenv";
+import { carregarEnvTestes } from "./tests/env-testes";
 
-config({ path: ".env.local", quiet: true });
+// Banco de testes (porta 54421), nunca o local principal com os dados reais.
+carregarEnvTestes();
 
 export default defineConfig({
   resolve: {

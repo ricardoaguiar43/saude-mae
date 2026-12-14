@@ -125,9 +125,16 @@ test.describe("CRUD", () => {
     await page.goto("/condicoes/novo");
     await rotulo(page, "Condição").fill(nome);
     await rotulo(page, "Tipo").selectOption("alergia");
+
+    // "Desde" é obrigatório (pode ser aproximado)
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Informe desde quando (pode ser aproximado).")).toBeVisible();
+    await rotulo(page, "Desde").fill("2020-03-01");
+    await page.getByLabel("Data aproximada (só sei o mês ou o ano)").check();
     await salvarForm(page, "condicoes");
     await expect(page.getByRole("heading", { name: nome })).toBeVisible();
     await expect(page.getByRole("definition").filter({ hasText: /^Alergia$/ })).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: "~ março de 2020" })).toBeVisible();
     await editarEConferir(page, "condicoes", "Situação", "Resolvida");
     await excluirEConferir(page, "condicoes", nome);
   });

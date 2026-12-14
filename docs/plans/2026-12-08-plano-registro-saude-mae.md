@@ -200,6 +200,13 @@ Pedidas pelo usuário depois da fase 8.
 - **Dados:** as datas e os vínculos aprovados pelo usuário foram corrigidos nos lotes de origem, com `nota_revisao`, e carregados no local e na nuvem. Migrações aplicadas na nuvem.
 - **Verificação:** typecheck, lint, build e unitários. E2E atualizado, mas não rodado: o `globalSetup` reseta o banco local, que guarda a cópia dos dados reais.
 
+## Banco de testes separado (2026-12-14)
+O E2E resetava o Supabase local, que também guardava a cópia dos dados reais. Por isso ele deixou de ser rodado, e os testes de banco deixavam sobras no meio dos dados.
+- Segundo Supabase local só para testes: `scripts/banco-testes.mjs` gera `supabase-testes/` (fora do git) a partir de `supabase/`, com outro `project_id`, portas +100 (API 54421), studio/analytics/edge runtime desligados, as mesmas migrações e o seed fictício `supabase/seed-testes.sql`. O `subir` grava o `.env.testes`.
+- `tests/env-testes.ts`: Vitest e Playwright carregam o `.env.testes` e param com erro se a URL não for a porta 54421. O servidor do E2E (3100) recebe essas variáveis em `webServer.env`. O `globalSetup` reseta só o banco de testes, e `npm run db:reset` passou a fazer o mesmo.
+- O banco local principal ficou com o seed só de acesso (usuários de teste para o login local).
+- Verificação: Vitest 39/39 e E2E 50/50 no banco de testes.
+
 ## Ideias para discutir depois
 - **Pendências** (pedido do usuário, 2026-12-11): o app não tem onde registrar pendências ("esclarecer X com a médica", "enviar Y"). Por ora, elas entram como tópico "PENDÊNCIAS COM A DRA. ..." nas condutas da consulta. A discutir: uma entidade ou tela de pendências, com médico, consulta de origem, situação (aberta/resolvida) e, talvez, aviso pelo lembrete diário, para ver numa lista só o que falta resolver com cada médico.
 

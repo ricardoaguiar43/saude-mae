@@ -12,8 +12,10 @@ condições, ocorrências, anexos e mensagens importadas). Tudo em português: t
 - Fora do git, com dado pessoal: `acervo/`, `importacao/revisao/` (lotes `lote-NNN-*.json/.md`, `mensagens-excluidas.txt`) e `importacao/trabalho/` (geradores `gerar_lote_NNN.py`, `mensagens.jsonl`, transcrições e `CONTINUACAO.md`, as notas para retomar a fase 8).
 
 ## Comandos
-- `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test` (Vitest; precisa do Supabase local), `npm run test:e2e`.
-- Supabase local: `npx supabase start` (API na 54321). Nuvem: `npx supabase db push`.
+- `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test` (Vitest), `npm run test:e2e`.
+- Dois Supabase locais. **Principal** (API 54321): cópia dos dados reais (carga dos lotes) e seed só de acesso (`supabase/seed.sql`); `npx supabase start`. Nunca resetar sem recarregar os lotes depois.
+- **Testes** (API 54421, pasta gerada `supabase-testes/`): `npm run testes:banco` (sobe e gera `.env.testes`), `npm run testes:parar`, `npm run db:reset`. Seed fictício em `supabase/seed-testes.sql`. Vitest e Playwright só rodam nele (`tests/env-testes.ts` trava outra porta); o E2E o reseta a cada rodada.
+- Nuvem: `npx supabase db push --remote` (a CLI mira o local por padrão).
 - Simular a carga: `npx tsx importacao/carregar.ts --simular [--revisao <pasta>] [--env <arquivo>]`. Gravar: sem `--simular`; na nuvem, `--env importacao/.env.nuvem --confirmar-remoto`.
 - Gerar um lote: `importacao/.venv/Scripts/python importacao/trabalho/gerar_lote_NNN.py`.
 

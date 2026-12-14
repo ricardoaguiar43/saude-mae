@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "db:reset": "supabase db reset",
+    "db:reset": "node scripts/banco-testes.mjs resetar",
+    "testes:banco": "node scripts/banco-testes.mjs subir",
+    "testes:parar": "node scripts/banco-testes.mjs parar",
     "db:types": "supabase gen types typescript --local > lib/supabase/database.types.ts"
   },
   "dependencies": {

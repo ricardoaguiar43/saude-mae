@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
-import { config } from "dotenv";
+import { carregarEnvTestes } from "./tests/env-testes";
 
-config({ path: ".env.local", quiet: true });
+// Banco de testes (porta 54421), nunca o local principal com os dados reais.
+const ENV_TESTES = carregarEnvTestes();
 
 const PORT = 3100;
 
@@ -32,6 +33,9 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}/login`,
+    // O app do E2E é compilado e servido com as variáveis do banco de testes
+    // (variáveis do processo têm prioridade sobre o .env.local).
+    env: ENV_TESTES,
     reuseExistingServer: true,
     timeout: 300_000,
   },

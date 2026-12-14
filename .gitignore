@@ -25,6 +25,8 @@ coverage/
 # supabase local
 supabase/.branches
 supabase/.temp
+# banco de testes (gerado por scripts/banco-testes.mjs)
+supabase-testes/
 
 # python
 __pycache__/
