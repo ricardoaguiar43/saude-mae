@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
-import { entrarComo } from "./helpers";
+import { entrarComo, nav } from "./helpers";
 
 const svc = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -69,14 +69,22 @@ test("filtros por tipo e período, e paginação por cursor", async ({ page }) =
   for (const t of tipos) expect(t).toMatch(/^Exame/);
 });
 
-test("Início mostra os próximos agendados e as últimas entradas", async ({ page }) => {
+test("Início mostra os próximos agendados e as consultas", async ({ page }) => {
   await entrarComo(page, "editor", "/inicio");
   const proximos = page.getByTestId("proximos");
   // seed: exame TSH (hoje+3) antes da consulta da tireoide (hoje+7)
   await expect(proximos.getByRole("listitem").first()).toContainText("TSH e T4 livre");
   await expect(proximos).toContainText("Avaliação da tireoide");
   await expect(proximos).toContainText("Dra. Sofia Reis");
-  await expect(page.getByTestId("ultimas").getByRole("listitem").first()).toBeVisible();
-  await page.getByRole("link", { name: "Ver tudo" }).click();
+  // consultas realizadas: médico em destaque, data sem hora
+  const consultas = page.getByTestId("consultas");
+  await expect(consultas.getByRole("listitem").first()).toBeVisible();
+  await expect(consultas).toContainText("Retorno da pressão");
+  await expect(consultas.getByTestId("data").first()).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+
+  // barra: Início, Médicos, Novo, Pesquisa, Mais
+  await expect(nav(page).getByRole("link")).toHaveText(["Início", "Médicos", "Novo", "Pesquisa", "Mais"]);
+  await page.getByRole("link", { name: "Pesquisar" }).click();
   await expect(page).toHaveURL(/\/linha-do-tempo$/);
+  await expect(page.getByRole("heading", { name: "Pesquisa" })).toBeVisible();
 });

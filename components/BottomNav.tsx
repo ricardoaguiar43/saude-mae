@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Clock, Home, Menu, Pill, Plus } from "lucide-react";
+import { Home, Menu, Plus, Search, Stethoscope } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITENS = [
   { href: "/inicio", rotulo: "Início", icone: Home },
-  { href: "/linha-do-tempo", rotulo: "Linha do tempo", icone: Clock },
+  { href: "/medicos", rotulo: "Médicos", icone: Stethoscope },
   { href: "/novo", rotulo: "Novo", icone: Plus, destaque: true },
-  { href: "/remedios", rotulo: "Remédios", icone: Pill },
+  { href: "/linha-do-tempo", rotulo: "Pesquisa", icone: Search },
   { href: "/mais", rotulo: "Mais", icone: Menu },
 ];
 
-const DO_MAIS = ["/mais", "/consultas", "/exames", "/medicos", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/prescricoes"];
+const DO_MAIS = ["/mais", "/consultas", "/exames", "/remedios", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/prescricoes"];
 
 export function BottomNav() {
   const caminho = usePathname();

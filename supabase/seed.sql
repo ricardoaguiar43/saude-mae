@@ -80,7 +80,7 @@ insert into public.prescricoes (id, medicamento, principio_ativo, dose, posologi
 -- Condições e ocorrências ------------------------------------------------------------------
 insert into public.condicoes (id, tipo, nome, desde, status, medico_id) values
   ('00000000-0000-4000-8000-000000000101', 'diagnostico', 'Hipertensão arterial', current_date - 120, 'ativa', '00000000-0000-4000-8000-0000000000c1'),
-  ('00000000-0000-4000-8000-000000000102', 'alergia', 'Alergia a dipirona', null, 'ativa', null);
+  ('00000000-0000-4000-8000-000000000102', 'alergia', 'Alergia a dipirona', current_date - 900, 'ativa', null);
 
 insert into public.ocorrencias (id, data, tipo, descricao) values
   ('00000000-0000-4000-8000-000000000201', current_date - 45, 'queda', 'Escorregou no banheiro, sem fratura.');

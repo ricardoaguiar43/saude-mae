@@ -38,7 +38,7 @@ export default async function LinhaDoTempoPage({ searchParams }: PageProps<"/lin
 
   return (
     <>
-      <Cabecalho titulo="Linha do tempo" />
+      <Cabecalho titulo="Pesquisa" />
       <form action="/linha-do-tempo" method="get" role="search" className="mb-4 space-y-3">
         <div className="flex gap-2">
           <label htmlFor="busca" className="sr-only">Buscar</label>

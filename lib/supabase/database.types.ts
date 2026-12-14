@@ -51,14 +51,14 @@ isOneToOne: false
                   ]
                 },"condicoes": {
                   Row: {
-                    "atualizado_em": string,"atualizado_por": string | null,"busca": unknown,"criado_em": string,"criado_por": string | null,"desde": string | null,"excluido_em": string | null,"id": string,"medico_id": string | null,"nome": string,"observacoes": string | null,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"status": Database["public"]['Enums']["status_condicao"],"tipo": Database["public"]['Enums']["tipo_condicao"]
+                    "atualizado_em": string,"atualizado_por": string | null,"busca": unknown,"criado_em": string,"criado_por": string | null,"data_aproximada": boolean,"desde": string,"excluido_em": string | null,"id": string,"medico_id": string | null,"nome": string,"observacoes": string | null,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"status": Database["public"]['Enums']["status_condicao"],"tipo": Database["public"]['Enums']["tipo_condicao"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"desde"?: string | null,"excluido_em"?: string | null,"id"?: string,"medico_id"?: string | null,"nome": string,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"status"?: Database["public"]['Enums']["status_condicao"],"tipo"?: Database["public"]['Enums']["tipo_condicao"]
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"data_aproximada"?: boolean,"desde": string,"excluido_em"?: string | null,"id"?: string,"medico_id"?: string | null,"nome": string,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"status"?: Database["public"]['Enums']["status_condicao"],"tipo"?: Database["public"]['Enums']["tipo_condicao"]
                   }
                   Update: {
-                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"desde"?: string | null,"excluido_em"?: string | null,"id"?: string,"medico_id"?: string | null,"nome"?: string,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"status"?: Database["public"]['Enums']["status_condicao"],"tipo"?: Database["public"]['Enums']["tipo_condicao"]
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"data_aproximada"?: boolean,"desde"?: string,"excluido_em"?: string | null,"id"?: string,"medico_id"?: string | null,"nome"?: string,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"status"?: Database["public"]['Enums']["status_condicao"],"tipo"?: Database["public"]['Enums']["tipo_condicao"]
                   }
                   Relationships: [
                     {

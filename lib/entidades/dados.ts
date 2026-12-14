@@ -1,7 +1,9 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { formatarData, formatarDataHora } from "@/lib/formato";
+import type { DadosItem } from "@/components/ItemRegistro";
+import { dataLocal, formatarData, formatarDataHora } from "@/lib/formato";
 import type { NomeEntidade, Opcao } from "./campos";
+import type { ConsultaDia } from "./links-consulta";
 import { OPCOES_CATEGORIA } from "./exames";
 import { OPCOES_OCORRENCIA } from "./ocorrencias";
 
@@ -90,6 +92,13 @@ export function linhaDaLista(entidade: NomeEntidade, r: Registro, medicos: Map<s
 }
 
 export async function listar(entidade: NomeEntidade): Promise<LinhaLista[]> {
+  const linhas = await listarRegistros(entidade);
+  const medicos = await mapaMedicos(linhas.flatMap((r) => [r.medico_id, r.medico_solicitante_id]));
+  return linhas.map((r) => linhaDaLista(entidade, r, medicos));
+}
+
+/** Registros não excluídos, na ordem padrão da entidade. */
+export async function listarRegistros(entidade: NomeEntidade): Promise<Registro[]> {
   const supabase = await criarClienteServidor();
   const ordem = ORDEM[entidade];
   const { data, error } = await supabase
@@ -100,9 +109,7 @@ export async function listar(entidade: NomeEntidade): Promise<LinhaLista[]> {
     .order("criado_em", { ascending: false })
     .limit(500);
   if (error) throw error;
-  const linhas = data as unknown as Registro[];
-  const medicos = await mapaMedicos(linhas.flatMap((r) => [r.medico_id, r.medico_solicitante_id]));
-  return linhas.map((r) => linhaDaLista(entidade, r, medicos));
+  return data as unknown as Registro[];
 }
 
 /** Registro (inclusive excluído, para o admin poder restaurar). */
@@ -133,13 +140,12 @@ export async function opcoesConsultas(): Promise<Opcao[]> {
     .from("consultas")
     .select("id, data_hora, motivo, medico_id")
     .is("excluido_em", null)
-    .order("data_hora", { ascending: false })
-    .limit(100);
+    .order("data_hora", { ascending: false });
   if (error) throw error;
   const medicos = await mapaMedicos(data.map((c) => c.medico_id));
   return data.map((c) => ({
     valor: c.id,
-    rotulo: [formatarData(c.data_hora.slice(0, 10)), c.medico_id ? medicos.get(c.medico_id) : null, c.motivo]
+    rotulo: [formatarData(dataLocal(c.data_hora)), c.medico_id ? medicos.get(c.medico_id) : null, c.motivo]
       .filter(Boolean)
       .join(" — "),
   }));
@@ -155,4 +161,104 @@ export async function prescricoesEmUso(): Promise<PrescricaoEmUso[]> {
     .order("medicamento");
   if (error) throw error;
   return data.filter((p): p is PrescricaoEmUso => !!p.id && !!p.medicamento);
+}
+
+export type DadosMedico = { nome: string; especialidade: string | null };
+
+/** Nome e especialidade dos médicos, por id. */
+export async function dadosMedicos(ids: unknown[]): Promise<Map<string, DadosMedico>> {
+  const unicos = [...new Set(ids.filter((x): x is string => typeof x === "string"))];
+  if (unicos.length === 0) return new Map();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.from("medicos").select("id, nome, especialidade").in("id", unicos);
+  if (error) throw error;
+  return new Map(data.map((m) => [m.id, { nome: m.nome, especialidade: m.especialidade }]));
+}
+
+/** Registro -> item no formato da linha do tempo (listas de consultas, exames, condições e ocorrências). */
+export function itemDaLista(
+  entidade: "consultas" | "exames" | "condicoes" | "ocorrencias",
+  r: Registro,
+  medicos: Map<string, DadosMedico>,
+): DadosItem {
+  const href = `/${entidade}/${r.id}`;
+  const aproximada = r.data_aproximada === true;
+  switch (entidade) {
+    case "consultas": {
+      const medico = r.medico_id ? medicos.get(r.medico_id as string) : undefined;
+      const motivo = (r.motivo as string | null) || null;
+      return {
+        tipo: "consulta",
+        rotulo: "Consulta",
+        data: formatarData(dataLocal(r.data_hora as string), aproximada),
+        titulo: medico?.nome ?? motivo ?? "Consulta",
+        status: r.status as string,
+        linhas: medico ? [medico.especialidade, motivo] : [],
+        href,
+      };
+    }
+    case "exames":
+      return {
+        tipo: "exame",
+        rotulo: ["Exame", r.categoria !== "outro" && rotuloDe(OPCOES_CATEGORIA, r.categoria)].filter(Boolean).join(" · "),
+        data: formatarData(r.data as string, aproximada),
+        titulo: r.nome as string,
+        status: r.status as string,
+        linhas: [r.resultado_resumo as string | null],
+        href,
+      };
+    case "condicoes":
+      return {
+        tipo: "condicao",
+        rotulo: r.tipo === "alergia" ? "Alergia" : "Condição",
+        data: r.desde ? formatarData(r.desde as string, aproximada) : null,
+        titulo: r.nome as string,
+        status: r.status as string,
+        linhas: [r.observacoes as string | null],
+        href,
+      };
+    case "ocorrencias":
+      return {
+        tipo: "ocorrencia",
+        rotulo: "Ocorrência",
+        data: formatarData(r.data as string, aproximada),
+        titulo: rotuloDe(OPCOES_OCORRENCIA, r.tipo),
+        linhas: [r.descricao as string],
+        href,
+      };
+  }
+}
+
+/** Lista de consultas (com médico e especialidade), da mais recente para a mais antiga. */
+export async function listarConsultas(): Promise<Registro[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("consultas")
+    .select("*")
+    .is("excluido_em", null)
+    .order("data_hora", { ascending: false })
+    .limit(1000);
+  if (error) throw error;
+  return data as unknown as Registro[];
+}
+
+/** Todas as consultas, leves: rótulo (para o link do campo "Consulta") e dia (para ligar menções nos textos). */
+export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, string>; dias: ConsultaDia[] }> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("consultas")
+    .select("id, data_hora, motivo, medico_id")
+    .is("excluido_em", null)
+    .order("data_hora", { ascending: false });
+  if (error) throw error;
+  const medicos = await mapaMedicos(data.map((c) => c.medico_id));
+  return {
+    rotulos: new Map(
+      data.map((c) => [
+        c.id,
+        [formatarData(dataLocal(c.data_hora)), c.medico_id ? medicos.get(c.medico_id) : null, c.motivo].filter(Boolean).join(" — "),
+      ]),
+    ),
+    dias: data.map((c) => ({ id: c.id, data: dataLocal(c.data_hora) })),
+  };
 }

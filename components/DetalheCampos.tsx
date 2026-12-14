@@ -1,17 +1,26 @@
 import Link from "next/link";
 import type { Campo } from "@/lib/entidades/campos";
+import { ligarConsultas, type ConsultaDia } from "@/lib/entidades/links-consulta";
 import { formatarData, formatarDataHora } from "@/lib/formato";
+
+const DATAS_APROXIMAVEIS = new Set(["data", "inicio", "desde"]);
 
 export function DetalheCampos({
   campos,
   registro,
   medicos,
   consultas,
+  consultasDia = [],
+  dataRef = null,
 }: {
   campos: Campo[];
   registro: Record<string, unknown>;
   medicos: Map<string, string>;
   consultas: Map<string, string>;
+  /** Consultas por dia, para ligar menções como "consulta de 20/07" nos textos. */
+  consultasDia?: ConsultaDia[];
+  /** Data do próprio registro (AAAA-MM-DD): resolve o ano das menções sem ano. */
+  dataRef?: string | null;
 }) {
   const aproximada = registro.data_aproximada === true;
   const itens = campos
@@ -21,7 +30,7 @@ export function DetalheCampos({
       let valor: React.ReactNode = String(v);
       switch (c.tipo) {
         case "data":
-          valor = formatarData(v as string, aproximada && (c.nome === "data" || c.nome === "inicio"));
+          valor = formatarData(v as string, aproximada && DATAS_APROXIMAVEIS.has(c.nome));
           break;
         case "dataHora":
           valor = formatarDataHora(v as string, aproximada);
@@ -44,7 +53,19 @@ export function DetalheCampos({
           );
           break;
         case "textoLongo":
-          valor = <span className="whitespace-pre-wrap">{String(v)}</span>;
+          valor = (
+            <span className="whitespace-pre-wrap">
+              {ligarConsultas(String(v), consultasDia, dataRef, registro.id as string).map((t, i) =>
+                t.href ? (
+                  <Link key={i} href={t.href} className="text-primary underline underline-offset-4">
+                    {t.texto}
+                  </Link>
+                ) : (
+                  t.texto
+                ),
+              )}
+            </span>
+          );
           break;
       }
       return { rotulo: c.rotulo, valor, nome: c.nome };

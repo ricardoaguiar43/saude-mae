@@ -23,7 +23,7 @@ export default async function MaisPage() {
   const listas = [
     { href: "/consultas", rotulo: "Consultas" },
     { href: "/exames", rotulo: "Exames" },
-    { href: "/medicos", rotulo: "Médicos" },
+    { href: "/remedios", rotulo: "Remédios" },
     { href: "/condicoes", rotulo: "Condições" },
     { href: "/ocorrencias", rotulo: "Ocorrências" },
   ];

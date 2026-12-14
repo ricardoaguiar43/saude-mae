@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
-import { ListaRegistros } from "@/components/ListaRegistros";
+import { ListaItens } from "@/components/ItemRegistro";
 import { buttonVariants } from "@/components/ui/button";
-import { linhaDaLista, mapaMedicos, type Registro } from "@/lib/entidades/dados";
+import { itemDaLista, type Registro } from "@/lib/entidades/dados";
 import { CATEGORIAS_EXAME, OPCOES_CATEGORIA } from "@/lib/entidades/exames";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,6 @@ export default async function ExamesPage({ searchParams }: PageProps<"/exames">)
   if (error) throw error;
 
   const registros = data as unknown as Registro[];
-  const medicos = await mapaMedicos(registros.map((r) => r.medico_solicitante_id));
   const agendados = registros.filter((r) => r.status === "agendado").reverse(); // o próximo primeiro
   const feitos = registros.filter((r) => r.status !== "agendado"); // o mais recente primeiro
   const rotuloCat = OPCOES_CATEGORIA.find((o) => o.valor === categoria)?.rotulo.toLowerCase();
@@ -66,16 +65,14 @@ export default async function ExamesPage({ searchParams }: PageProps<"/exames">)
         {agendados.length > 0 && (
           <section aria-label="Agendados" className="space-y-2">
             <h2 className="text-sm font-semibold text-muted-foreground">Agendados</h2>
-            <ListaRegistros entidade="exames" linhas={agendados.map((r) => linhaDaLista("exames", r, medicos))} vazio="" />
+            <ListaItens itens={agendados.map((r) => itemDaLista("exames", r, new Map()))} vazio="" />
           </section>
         )}
         <section aria-label="Realizados" className="space-y-2">
           {agendados.length > 0 && <h2 className="text-sm font-semibold text-muted-foreground">Realizados</h2>}
-          <ListaRegistros
-            entidade="exames"
-            linhas={feitos.map((r) => linhaDaLista("exames", r, medicos))}
+          <ListaItens
+            itens={feitos.map((r, i) => ({ ...itemDaLista("exames", r, new Map()), destacarData: i === 0 }))}
             vazio={rotuloCat ? `Nenhum exame de ${rotuloCat}.` : "Nenhum exame registrado."}
-            destacarPrimeiraData
           />
         </section>
       </div>

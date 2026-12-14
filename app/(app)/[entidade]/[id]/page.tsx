@@ -6,13 +6,15 @@ import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { Cabecalho } from "@/components/Cabecalho";
 import { DetalheCampos } from "@/components/DetalheCampos";
 import { HistoricoAlteracoes } from "@/components/HistoricoAlteracoes";
+import { ListaItens } from "@/components/ItemRegistro";
+import { ListaConsultas } from "@/components/ListaConsultas";
 import { ListaRegistros } from "@/components/ListaRegistros";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { obterMembro } from "@/lib/auth/sessao";
 import { DEFS, ehEntidade } from "@/lib/entidades";
 import { excluirEntidade, restaurarEntidade } from "@/lib/entidades/acoes";
-import { linhaDaLista, mapaMedicos, obter, opcoesConsultas, type Registro } from "@/lib/entidades/dados";
-import { formatarDataHora } from "@/lib/formato";
+import { consultasParaDetalhe, itemDaLista, linhaDaLista, mapaMedicos, obter, type Registro } from "@/lib/entidades/dados";
+import { dataLocal, formatarDataHora } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export default async function DetalhePage({ params, searchParams }: PageProps<"/[entidade]/[id]">) {
@@ -25,9 +27,12 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
 
   const [medicos, consultas] = await Promise.all([
     mapaMedicos([registro.medico_id, registro.medico_solicitante_id]),
-    opcoesConsultas(),
+    consultasParaDetalhe(),
   ]);
-  const mapaConsultas = new Map(consultas.map((c) => [c.valor, c.rotulo]));
+  // Data do próprio registro: resolve o ano de menções como "consulta de 29/07".
+  const dataRef =
+    ((registro.data ?? registro.inicio ?? registro.desde) as string | null | undefined)?.slice(0, 10) ??
+    (registro.data_hora ? dataLocal(registro.data_hora as string) : null);
 
   const titulo = linhaDaLista(entidade, registro, medicos).titulo;
   const excluido = !!registro.excluido_em;
@@ -46,11 +51,15 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
   };
 
   let prescricoesDaConsulta: Registro[] = [];
+  let examesDaConsulta: Registro[] = [];
   let doMedico: { consultas: Registro[]; exames: Registro[]; prescricoes: Registro[] } | null = null;
   let cadeia: { anterior: Registro | null; seguinte: Registro | null } | null = null;
 
   if (entidade === "consultas") {
-    prescricoesDaConsulta = await relacionados("prescricoes", "consulta_id", "criado_em");
+    [prescricoesDaConsulta, examesDaConsulta] = await Promise.all([
+      relacionados("prescricoes", "consulta_id", "criado_em"),
+      relacionados("exames", "consulta_id", "data"),
+    ]);
   } else if (entidade === "medicos") {
     const [c, e, p] = await Promise.all([
       relacionados("consultas", "medico_id", "data_hora"),
@@ -98,7 +107,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
           </div>
         )}
 
-        <DetalheCampos campos={def.campos} registro={registro} medicos={medicos} consultas={mapaConsultas} />
+        <DetalheCampos campos={def.campos} registro={registro} medicos={medicos} consultas={consultas.rotulos} consultasDia={consultas.dias} dataRef={dataRef} />
 
         {entidade === "consultas" && prescricoesDaConsulta.length > 0 && (
           <section className="space-y-3">
@@ -108,6 +117,13 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
               linhas={prescricoesDaConsulta.map((p) => linhaDaLista("prescricoes", p, medicos))}
               vazio=""
             />
+          </section>
+        )}
+
+        {entidade === "consultas" && examesDaConsulta.length > 0 && (
+          <section aria-label="Exames desta consulta" className="space-y-3">
+            <h2 className="text-lg font-semibold">Exames desta consulta</h2>
+            <ListaItens itens={examesDaConsulta.map((e) => itemDaLista("exames", e, new Map()))} vazio="" testId="exames-da-consulta" />
           </section>
         )}
 
@@ -139,8 +155,11 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
 
         {doMedico && (
           <>
+            <section aria-label="Consultas" className="space-y-3">
+              <h2 className="text-lg font-semibold">Consultas</h2>
+              <ListaConsultas consultas={doMedico.consultas} vazio="Nenhum registro em consultas." />
+            </section>
             {([
-              ["consultas", "Consultas", doMedico.consultas],
               ["exames", "Exames pedidos", doMedico.exames],
               ["prescricoes", "Prescrições", doMedico.prescricoes],
             ] as const).map(([tabela, rotulo, lista]) => (

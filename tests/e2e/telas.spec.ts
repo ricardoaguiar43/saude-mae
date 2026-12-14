@@ -81,3 +81,24 @@ test("detalhe do médico mostra consultas, exames pedidos e prescrições", asyn
   await expect(page.getByRole("region", { name: "Prescrições" })).toContainText("Losartana 100 mg");
   await expect(page.getByRole("region", { name: "Prescrições" })).toContainText("Losartana 50 mg");
 });
+
+test("consulta mostra os exames pedidos nela, e o exame leva de volta à consulta", async ({ page }) => {
+  await entrarComo(page, "editor", "/consultas/00000000-0000-4000-8000-0000000000d1");
+  const exames = page.getByRole("region", { name: "Exames desta consulta" });
+  await expect(exames).toContainText("Perfil lipídico");
+  await expect(exames).toContainText("Ecocardiograma");
+  await exames.getByRole("link", { name: /Perfil lipídico/ }).click();
+  await expect(page).toHaveURL(/\/exames\/00000000-0000-4000-8000-0000000000e2$/);
+  await page.locator('[data-campo="consulta_id"]').getByRole("link").click();
+  await expect(page).toHaveURL(/\/consultas\/00000000-0000-4000-8000-0000000000d1$/);
+});
+
+test("Mais lista Remédios; condições e ocorrências no formato da linha do tempo", async ({ page }) => {
+  await entrarComo(page, "editor", "/mais");
+  await page.getByRole("link", { name: "Remédios" }).click();
+  await expect(page).toHaveURL(/\/remedios$/);
+  await page.goto("/condicoes");
+  await expect(page.getByTestId("item-linha").filter({ hasText: "Hipertensão arterial" })).toContainText("Condição");
+  await page.goto("/ocorrencias");
+  await expect(page.getByTestId("item-linha").first()).toContainText("Escorregou no banheiro");
+});

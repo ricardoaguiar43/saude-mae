@@ -190,6 +190,16 @@ Pode começar logo depois da fase 1. Vale iniciar a transcrição cedo, porque e
 3. OAuth exigido pelo conector do Claude.ai. **Spike primeiro:** usar o Supabase Auth como servidor OAuth 2.1 (login Google, registro dinâmico de cliente) e validar o token no endpoint com `withMcpAuth`, aceitando só `MCP_ALLOWED_EMAIL` e devolvendo 403 aos demais. Se o recurso do Supabase não servir, implementar um servidor OAuth mínimo no próprio Next.js. As variáveis finais entram na spec.
 4. **Testes:** critério 13 (rejeita INSERT, UPDATE, DELETE, DDL e várias instruções; o role não lê `membros`) e critério 12 e 14 à mão no Claude.ai, com as três perguntas da spec sobre os dados reais.
 
+## Melhorias de navegação e vínculos (2026-12-14)
+Pedidas pelo usuário depois da fase 8.
+1. **Navegação:** barra Início · Médicos · Novo · Pesquisa · Mais. A rota `/linha-do-tempo` foi mantida, com o título "Pesquisa"; Remédios foi para Mais.
+2. **Início:** "Próximos" + lista de consultas realizadas.
+3. **Listas no formato da linha do tempo** (`components/ItemRegistro.tsx`, `itemDaLista` em `lib/entidades/dados.ts`): consultas (médico em destaque, especialidade e motivo, data sem hora), exames, condições e ocorrências.
+4. **Vínculos:** a consulta mostra "Exames desta consulta". As menções "consulta de DD/MM[/AAAA]" nos textos longos viram link para a consulta do dia (`lib/entidades/links-consulta.ts`), só quando há exatamente uma consulta naquela data. O seletor de consulta dos formulários deixou de ter limite de 100.
+5. **Condições:** `data_aproximada` (migração `20261214000100`) e `desde` obrigatório no formulário e no banco (`20261214000200`, aplicada depois de preenchidas as datas que faltavam).
+- **Dados:** as datas e os vínculos aprovados pelo usuário foram corrigidos nos lotes de origem, com `nota_revisao`, e carregados no local e na nuvem. Migrações aplicadas na nuvem.
+- **Verificação:** typecheck, lint, build e unitários. E2E atualizado, mas não rodado: o `globalSetup` reseta o banco local, que guarda a cópia dos dados reais.
+
 ## Ideias para discutir depois
 - **Pendências** (pedido do usuário, 2026-12-11): o app não tem onde registrar pendências ("esclarecer X com a médica", "enviar Y"). Por ora, elas entram como tópico "PENDÊNCIAS COM A DRA. ..." nas condutas da consulta. A discutir: uma entidade ou tela de pendências, com médico, consulta de origem, situação (aberta/resolvida) e, talvez, aviso pelo lembrete diário, para ver numa lista só o que falta resolver com cada médico.
 

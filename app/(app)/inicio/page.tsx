@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { CalendarCheck, FlaskConical } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
-import { ItemLinhaDoTempo } from "@/components/ItemLinhaDoTempo";
+import { ListaConsultas } from "@/components/ListaConsultas";
 import { obterMembro } from "@/lib/auth/sessao";
-import { mapaMedicos } from "@/lib/entidades/dados";
-import type { ItemLinha } from "@/lib/entidades/linha-do-tempo";
+import { listarConsultas, mapaMedicos } from "@/lib/entidades/dados";
 import { formatarData, formatarDataHora, hojeLocal, inicioDoDiaSP } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -15,7 +14,7 @@ export default async function InicioPage() {
   const supabase = await criarClienteServidor();
   const hoje = hojeLocal();
 
-  const [consultas, exames, ultimas] = await Promise.all([
+  const [consultas, exames, todas] = await Promise.all([
     supabase
       .from("consultas")
       .select("id, data_hora, motivo, local, medico_id")
@@ -32,13 +31,10 @@ export default async function InicioPage() {
       .gte("data", hoje)
       .order("data")
       .limit(10),
-    supabase
-      .from("linha_do_tempo")
-      .select("tipo, id, data, dia_inteiro, data_aproximada, titulo, resumo, status")
-      .order("criado_em", { ascending: false })
-      .limit(8),
+    listarConsultas(),
   ]);
-  for (const r of [consultas, exames, ultimas]) if (r.error) throw r.error;
+  for (const r of [consultas, exames]) if (r.error) throw r.error;
+  const realizadas = todas.filter((c) => c.status !== "agendada");
 
   const medicos = await mapaMedicos(consultas.data!.map((c) => c.medico_id));
   const proximos: Proximo[] = [
@@ -82,20 +78,12 @@ export default async function InicioPage() {
           )}
         </section>
 
-        <section aria-labelledby="ultimas" className="space-y-2">
+        <section aria-labelledby="consultas" className="space-y-2">
           <div className="flex items-baseline justify-between">
-            <h2 id="ultimas" className="text-lg font-semibold">Últimas entradas</h2>
-            <Link href="/linha-do-tempo" className="text-sm text-primary underline-offset-4 hover:underline">Ver tudo</Link>
+            <h2 id="consultas" className="text-lg font-semibold">Consultas</h2>
+            <Link href="/linha-do-tempo" className="text-sm text-primary underline-offset-4 hover:underline">Pesquisar</Link>
           </div>
-          {ultimas.data!.length === 0 ? (
-            <p className="rounded-xl border border-dashed bg-background p-5 text-sm text-muted-foreground">Nada registrado ainda.</p>
-          ) : (
-            <ul className="divide-y overflow-hidden rounded-xl border bg-background" data-testid="ultimas">
-              {(ultimas.data as ItemLinha[]).map((i) => (
-                <ItemLinhaDoTempo key={`${i.tipo}-${i.id}`} item={i} />
-              ))}
-            </ul>
-          )}
+          <ListaConsultas consultas={realizadas} vazio="Nenhuma consulta registrada." testId="consultas" />
         </section>
       </div>
     </>

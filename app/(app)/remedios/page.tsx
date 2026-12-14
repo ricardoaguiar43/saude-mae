@@ -22,6 +22,7 @@ export default async function RemediosPage({ searchParams }: PageProps<"/remedio
     <>
       <Cabecalho
         titulo="Remédios"
+        voltar="/mais"
         acoes={
           <Link href="/prescricoes/novo" className={buttonVariants({ className: "h-10" })}>
             <Plus /> Novo
