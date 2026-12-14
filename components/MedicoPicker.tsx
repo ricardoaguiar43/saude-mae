@@ -4,8 +4,9 @@ import { useId, useMemo, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { criarMedicoRapido } from "@/lib/entidades/acoes";
+import { compararMedicos } from "@/lib/entidades/ordem-medicos";
 
-export type OpcaoMedico = { id: string; nome: string; especialidade: string | null };
+export type OpcaoMedico = { id: string; nome: string; especialidade: string | null; favorito?: boolean };
 
 const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
@@ -49,7 +50,7 @@ export function MedicoPicker({
       const r = await criarMedicoRapido(busca);
       if ("erro" in r) return setFalha(r.erro);
       const novo = { ...r, especialidade: null };
-      setMedicos((lista) => [...lista, novo].sort((a, b) => a.nome.localeCompare(b.nome)));
+      setMedicos((lista) => [...lista, novo].sort(compararMedicos));
       escolher(novo);
     });
   }

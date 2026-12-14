@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, CalendarCheck, FlaskConical, MessageCircle, Pill, Stethoscope, UserRound } from "lucide-react";
+import { Activity, CalendarCheck, FlaskConical, MessageCircle, Pill, Star, Stethoscope, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export const ICONES_TIPO = {
@@ -23,6 +23,8 @@ export type DadosItem = {
   via?: string | null;
   href?: string | null;
   destacarData?: boolean;
+  /** Favorito: fundo cinza leve e estrela ao lado do título. */
+  destaque?: boolean;
 };
 
 /** Item de lista no formato da linha do tempo: ícone, rótulo e data, título em destaque e linhas de apoio. */
@@ -53,6 +55,7 @@ export function ItemRegistro({ item, testId = "item-linha" }: { item: DadosItem;
         </div>
         <p className="flex flex-wrap items-center gap-2 font-medium">
           {item.titulo}
+          {item.destaque && <Star className="size-3.5 fill-amber-400 text-amber-500" aria-label="Favorita" />}
           {item.status && STATUS_VISIVEL.has(item.status) && <Badge variant="secondary">{item.status}</Badge>}
         </p>
         {linhas.map((l, i) => (
@@ -71,7 +74,7 @@ export function ItemRegistro({ item, testId = "item-linha" }: { item: DadosItem;
   );
 
   return (
-    <li data-testid={testId}>
+    <li data-testid={testId} data-favorito={item.destaque || undefined} className={item.destaque ? "bg-muted/60" : undefined}>
       {item.href ? (
         <Link href={item.href} prefetch={false} className="block hover:bg-muted">
           {conteudo}

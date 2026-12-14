@@ -115,6 +115,17 @@ export async function restaurarEntidade(entidade: string, id: string) {
   revalidatePath("/", "layout");
 }
 
+/** Marca ou desmarca uma consulta ou um médico como favorito (vale para toda a família). */
+export async function alternarFavorito(entidade: "consultas" | "medicos", id: string, favorito: boolean) {
+  await obterMembro();
+  validarAlvo(entidade, id);
+  if (entidade !== "consultas" && entidade !== "medicos") throw new Error("Entidade inválida.");
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from(entidade).update({ favorito }).eq("id", id);
+  if (error) throw error;
+  revalidatePath("/", "layout");
+}
+
 export async function criarMedicoRapido(nome: string): Promise<{ id: string; nome: string } | { erro: string }> {
   await obterMembro();
   const parsed = textoObrigatorio("Informe o nome do médico.", 200).safeParse(nome);

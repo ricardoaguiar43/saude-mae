@@ -5,6 +5,7 @@ import type { Campo } from "@/lib/entidades/campos";
 const IGNORAR = new Set(["atualizado_em", "atualizado_por", "busca", "criado_em", "criado_por"]);
 const ROTULOS_EXTRAS: Record<string, string> = {
   data_aproximada: "Data aproximada",
+  favorito: "Favorito",
   substitui_id: "Substitui",
   origem: "Origem",
   origem_ref: "Referência de origem",

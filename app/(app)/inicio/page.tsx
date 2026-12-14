@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { obterMembro } from "@/lib/auth/sessao";
 import { dadosMedicos, listarConsultas, mapaMedicos } from "@/lib/entidades/dados";
+import { compararMedicos } from "@/lib/entidades/ordem-medicos";
 import { buscarTexto } from "@/lib/entidades/linha-do-tempo";
 import { formatarData, formatarDataHora, hojeLocal, inicioDoDiaSP } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -22,7 +23,8 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
   const especialidade = um(sp.especialidade)?.trim() || null;
   const medicoId = um(sp.medico);
   const medico = medicoId && UUID.test(medicoId) ? medicoId : null;
-  const filtroAtivo = !!(q || especialidade || medico);
+  const favoritas = um(sp.favoritas) === "1";
+  const filtroAtivo = !!(q || especialidade || medico || favoritas);
 
   const membro = await obterMembro();
   const supabase = await criarClienteServidor();
@@ -52,7 +54,7 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
 
   // Filtro das consultas: texto (busca só em consultas, inclusive nos anexos delas), especialidade e médico.
   const medicosConsultas = await dadosMedicos(realizadas.map((c) => c.medico_id));
-  const opcoesMedicos = [...medicosConsultas].sort((a, b) => a[1].nome.localeCompare(b[1].nome, "pt-BR"));
+  const opcoesMedicos = [...medicosConsultas].sort((a, b) => compararMedicos(a[1], b[1]));
   const especialidades = [...new Set(opcoesMedicos.map(([, m]) => m.especialidade).filter((e): e is string => !!e))].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
   );
@@ -63,6 +65,7 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
   }
   const filtradas = realizadas.filter(
     (c) =>
+      (!favoritas || c.favorito === true) &&
       (!medico || c.medico_id === medico) &&
       (!especialidade || medicosConsultas.get(c.medico_id as string)?.especialidade === especialidade) &&
       (!trechos || trechos.has(c.id)),
@@ -143,6 +146,10 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
                   </select>
                 </label>
               </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="favoritas" value="1" defaultChecked={favoritas} className="size-4 accent-primary" />
+                Mostrar apenas favoritos
+              </label>
               <div className="flex gap-2">
                 <Button type="submit" className="h-10">Aplicar</Button>
                 <Link href="/inicio" className={buttonVariants({ variant: "ghost", className: "h-10" })}>Limpar</Link>

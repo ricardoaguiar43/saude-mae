@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { Anexos } from "@/components/Anexos";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
+import { BotaoFavorito } from "@/components/BotaoFavorito";
 import { Cabecalho } from "@/components/Cabecalho";
 import { DetalheCampos } from "@/components/DetalheCampos";
 import { HistoricoAlteracoes } from "@/components/HistoricoAlteracoes";
@@ -84,9 +85,14 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
         subtitulo={def.singular}
         acoes={
           !excluido && (
-            <Link href={`/${entidade}/${id}/editar`} className={buttonVariants({ variant: "outline", className: "h-10" })}>
-              <Pencil /> Editar
-            </Link>
+            <>
+              {(entidade === "consultas" || entidade === "medicos") && (
+                <BotaoFavorito entidade={entidade} id={id} favorito={registro.favorito === true} />
+              )}
+              <Link href={`/${entidade}/${id}/editar`} className={buttonVariants({ variant: "outline", className: "h-10" })}>
+                <Pencil /> Editar
+              </Link>
+            </>
           )
         }
       />

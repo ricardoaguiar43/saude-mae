@@ -6,6 +6,7 @@ import type { NomeEntidade, Opcao } from "./campos";
 import type { ConsultaDia } from "./links-consulta";
 import { OPCOES_CATEGORIA } from "./exames";
 import { OPCOES_OCORRENCIA } from "./ocorrencias";
+import { compararMedicos } from "./ordem-medicos";
 
 export type Registro = Record<string, unknown> & { id: string; excluido_em: string | null };
 
@@ -93,6 +94,11 @@ export function linhaDaLista(entidade: NomeEntidade, r: Registro, medicos: Map<s
 
 export async function listar(entidade: NomeEntidade): Promise<LinhaLista[]> {
   const linhas = await listarRegistros(entidade);
+  // Médicos: favoritos, depois "Dr./Dra.", depois os demais.
+  if (entidade === "medicos") {
+    const m = (r: Registro) => ({ nome: String(r.nome), favorito: r.favorito === true });
+    linhas.sort((a, b) => compararMedicos(m(a), m(b)));
+  }
   const medicos = await mapaMedicos(linhas.flatMap((r) => [r.medico_id, r.medico_solicitante_id]));
   return linhas.map((r) => linhaDaLista(entidade, r, medicos));
 }
@@ -121,17 +127,16 @@ export async function obter(entidade: NomeEntidade, id: string): Promise<Registr
   return data as unknown as Registro | null;
 }
 
-export type OpcaoMedico = { id: string; nome: string; especialidade: string | null };
+export type OpcaoMedico = { id: string; nome: string; especialidade: string | null; favorito?: boolean };
 
 export async function opcoesMedicos(): Promise<OpcaoMedico[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("medicos")
-    .select("id, nome, especialidade")
-    .is("excluido_em", null)
-    .order("nome");
+    .select("id, nome, especialidade, favorito")
+    .is("excluido_em", null);
   if (error) throw error;
-  return data;
+  return data.sort(compararMedicos);
 }
 
 export async function opcoesConsultas(): Promise<Opcao[]> {
@@ -163,16 +168,16 @@ export async function prescricoesEmUso(): Promise<PrescricaoEmUso[]> {
   return data.filter((p): p is PrescricaoEmUso => !!p.id && !!p.medicamento);
 }
 
-export type DadosMedico = { nome: string; especialidade: string | null };
+export type DadosMedico = { nome: string; especialidade: string | null; favorito: boolean };
 
 /** Nome e especialidade dos médicos, por id. */
 export async function dadosMedicos(ids: unknown[]): Promise<Map<string, DadosMedico>> {
   const unicos = [...new Set(ids.filter((x): x is string => typeof x === "string"))];
   if (unicos.length === 0) return new Map();
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.from("medicos").select("id, nome, especialidade").in("id", unicos);
+  const { data, error } = await supabase.from("medicos").select("id, nome, especialidade, favorito").in("id", unicos);
   if (error) throw error;
-  return new Map(data.map((m) => [m.id, { nome: m.nome, especialidade: m.especialidade }]));
+  return new Map(data.map((m) => [m.id, { nome: m.nome, especialidade: m.especialidade, favorito: m.favorito }]));
 }
 
 /** Registro -> item no formato da linha do tempo (listas de consultas, exames, condições e ocorrências). */
@@ -195,6 +200,7 @@ export function itemDaLista(
         status: r.status as string,
         linhas: medico ? [medico.especialidade, motivo] : [],
         href,
+        destaque: r.favorito === true,
       };
     }
     case "exames":

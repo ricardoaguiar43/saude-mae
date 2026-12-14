@@ -39,6 +39,12 @@ export default async function MaisPage() {
       <div className="space-y-6">
         <Grupo itens={listas} />
         <Grupo itens={conta} />
+        <div className="rounded-xl border bg-background px-4 py-3 text-sm">
+          <p>Aplicativo para controle da medicação:</p>
+          <a href="https://alerta-mae.web.app/" target="_blank" rel="noopener noreferrer" className="link break-all">
+            https://alerta-mae.web.app/
+          </a>
+        </div>
         <form action="/auth/sair" method="post">
           <button type="submit" className="h-12 w-full rounded-xl border bg-background text-destructive hover:bg-muted">
             Sair
