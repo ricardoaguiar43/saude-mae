@@ -30,6 +30,7 @@ export default async function MaisPage() {
   const conta = [
     ...(membro.papel === "admin" ? [{ href: "/familia", rotulo: "Família" }] : []),
     { href: "/preferencias", rotulo: "Preferências" },
+    { href: "/ajuda", rotulo: "Ajuda" },
   ];
 
 

@@ -138,3 +138,14 @@ test("Mais lista Remédios; condições e ocorrências no formato da linha do te
   await page.goto("/ocorrencias");
   await expect(page.getByTestId("item-linha").first()).toContainText("Escorregou no banheiro");
 });
+
+test("Ajuda: abre pelo Mais e o índice abre a seção do assunto", async ({ page }) => {
+  await entrarComo(page, "editor", "/mais");
+  await page.getByRole("link", { name: "Ajuda" }).click();
+  await expect(page).toHaveURL(/\/ajuda$/);
+  await expect(page.getByRole("heading", { name: "Ajuda" })).toBeVisible();
+  const texto = page.getByText("Os horários e os alertas de tomar o remédio");
+  await expect(texto).toBeHidden();
+  await page.getByRole("navigation", { name: "Assuntos" }).getByRole("link", { name: "Remédios" }).click();
+  await expect(texto).toBeVisible();
+});

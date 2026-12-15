@@ -13,7 +13,7 @@ const ITENS = [
   { href: "/mais", rotulo: "Mais", icone: Menu },
 ];
 
-const DO_MAIS = ["/mais", "/consultas", "/exames", "/remedios", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/prescricoes"];
+const DO_MAIS = ["/mais", "/consultas", "/exames", "/remedios", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/prescricoes", "/ajuda"];
 
 export function BottomNav() {
   const caminho = usePathname();
