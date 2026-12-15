@@ -34,13 +34,15 @@ const SECOES: Secao[] = [
     titulo: "A barra de baixo",
     conteudo: (
       <>
-        <p>Os cinco botões no pé da tela levam às partes principais do app:</p>
+        <p>Os sete botões no pé da tela levam às partes principais do app:</p>
         <Lista>
           <li><B>Início</B>: o que está agendado e as consultas já feitas.</li>
-          <li><B>Médicos</B>: a lista de médicos e o que cada um pediu ou receitou.</li>
+          <li><B>Médico</B>: a lista de médicos e o que cada um pediu ou receitou.</li>
+          <li><B>Exame</B>: os exames, agendados e já feitos.</li>
           <li><B>Novo</B> (o botão redondo do meio): registrar consulta, exame, remédio, ocorrência, condição ou médico.</li>
-          <li><B>Pesquisa</B>: procurar qualquer coisa em todo o histórico.</li>
-          <li><B>Mais</B>: as demais listas (exames, remédios, condições, ocorrências) e as configurações.</li>
+          <li><B>Remédio</B>: os remédios em uso e o histórico.</li>
+          <li><B>Buscar</B>: procurar qualquer coisa em todo o histórico.</li>
+          <li><B>Mais</B>: condições, ocorrências e as configurações.</li>
         </Lista>
         <p>
           Dentro de uma tela, o <B>Voltar</B> no alto, à esquerda, leva à tela anterior.
@@ -147,7 +149,7 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <p>
-          Abra em <B>Mais</B> → <B>Exames</B>. No alto, escolha uma categoria (<B>Sangue</B>, <B>Urina</B>, <B>Imagem</B>,
+          Toque em <B>Exame</B>, na barra de baixo. No alto, escolha uma categoria (<B>Sangue</B>, <B>Urina</B>, <B>Imagem</B>,
           <B> Cardiológico</B>, <B>Outro</B>) ou <B>Todos</B>.
         </p>
         <p>
@@ -164,7 +166,7 @@ const SECOES: Secao[] = [
     titulo: "Remédios",
     conteudo: (
       <>
-        <p>Abra em <B>Mais</B> → <B>Remédios</B>. Há duas abas:</p>
+        <p>Toque em <B>Remédio</B>, na barra de baixo. Há duas abas:</p>
         <Lista>
           <li>
             <B>Em uso</B>: o que ela toma hoje, com dose, como tomar e quem receitou. Os de uso contínuo vêm primeiro; os que
@@ -191,7 +193,7 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <p>
-          O botão <B>Médicos</B> da barra de baixo mostra todos os médicos. A ficha de um médico reúne as consultas com ele,
+          O botão <B>Médico</B> da barra de baixo mostra todos os médicos. A ficha de um médico reúne as consultas com ele,
           os exames que pediu e os remédios que receitou.
         </p>
         <p>
@@ -245,7 +247,7 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <p>
-          O botão <B>Pesquisa</B> da barra de baixo mostra tudo o que foi registrado, do mais recente ao mais antigo. No fim
+          O botão <B>Buscar</B> da barra de baixo abre a Pesquisa, que mostra tudo o que foi registrado, do mais recente ao mais antigo. No fim
           da lista, <B>Ver mais antigos</B> carrega o restante.
         </p>
         <p>
@@ -265,7 +267,7 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <Lista>
-          <li>As listas de <B>Consultas</B>, <B>Exames</B>, <B>Remédios</B>, <B>Condições</B> e <B>Ocorrências</B>.</li>
+          <li>As listas de <B>Condições</B> e <B>Ocorrências</B>.</li>
           <li>
             <B>Preferências</B>: ligue <B>Receber lembretes por e-mail</B> para ganhar um aviso na véspera de consultas e
             exames agendados.
@@ -298,7 +300,7 @@ const SECOES: Secao[] = [
         <div>
           <dt className="font-medium">Não acho uma consulta antiga.</dt>
           <dd className="text-muted-foreground">
-            Use o Filtro do Início (por médico ou especialidade) ou a Pesquisa com uma palavra do que foi dito.
+            Use o Filtro do Início (por médico ou especialidade) ou o Buscar com uma palavra do que foi dito.
           </dd>
         </div>
         <div>

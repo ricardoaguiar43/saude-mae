@@ -2,23 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Menu, Plus, Search, Stethoscope } from "lucide-react";
+import { FlaskConical, Home, Menu, Pill, Plus, Search, Stethoscope } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ITENS = [
-  { href: "/inicio", rotulo: "Início", icone: Home },
-  { href: "/medicos", rotulo: "Médicos", icone: Stethoscope },
+const ITENS: { href: string; rotulo: string; icone: typeof Home; destaque?: boolean; tambem?: string[] }[] = [
+  { href: "/inicio", rotulo: "Início", icone: Home, tambem: ["/consultas"] },
+  { href: "/medicos", rotulo: "Médico", icone: Stethoscope },
+  { href: "/exames", rotulo: "Exame", icone: FlaskConical },
   { href: "/novo", rotulo: "Novo", icone: Plus, destaque: true },
-  { href: "/linha-do-tempo", rotulo: "Pesquisa", icone: Search },
-  { href: "/mais", rotulo: "Mais", icone: Menu },
+  { href: "/remedios", rotulo: "Remédio", icone: Pill, tambem: ["/prescricoes"] },
+  { href: "/linha-do-tempo", rotulo: "Buscar", icone: Search },
+  { href: "/mais", rotulo: "Mais", icone: Menu, tambem: ["/condicoes", "/ocorrencias", "/familia", "/preferencias", "/ajuda"] },
 ];
-
-const DO_MAIS = ["/mais", "/consultas", "/exames", "/remedios", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/prescricoes", "/ajuda"];
 
 export function BottomNav() {
   const caminho = usePathname();
-  const ativo = (href: string) =>
-    href === "/mais" ? DO_MAIS.some((p) => caminho.startsWith(p)) : caminho.startsWith(href);
+  const ativo = (href: string, tambem: string[] = []) => [href, ...tambem].some((p) => caminho.startsWith(p));
 
   return (
     <nav
@@ -26,14 +25,14 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:bg-transparent md:pb-0"
     >
       <ul className="mx-auto flex max-w-3xl items-stretch justify-around md:justify-start md:gap-1 md:px-4">
-        {ITENS.map(({ href, rotulo, icone: Icone, destaque }) => (
+        {ITENS.map(({ href, rotulo, icone: Icone, destaque, tambem }) => (
           <li key={href} className="flex-1 md:flex-none">
             <Link
               href={href}
-              aria-current={ativo(href) ? "page" : undefined}
+              aria-current={ativo(href, tambem) ? "page" : undefined}
               className={cn(
                 "flex h-16 flex-col items-center justify-center gap-0.5 text-center text-[11px] leading-tight font-medium text-muted-foreground md:h-12 md:flex-row md:gap-2 md:rounded-md md:px-3 md:text-sm",
-                ativo(href) && "text-primary",
+                ativo(href, tambem) && "text-primary",
                 "hover:text-foreground",
               )}
             >

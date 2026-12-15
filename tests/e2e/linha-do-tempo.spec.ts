@@ -82,9 +82,9 @@ test("Início mostra os próximos agendados e as consultas", async ({ page }) =>
   await expect(consultas).toContainText("Retorno da pressão");
   await expect(consultas.getByTestId("data").first()).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
 
-  // barra: Início, Médicos, Novo, Pesquisa, Mais
-  await expect(nav(page).getByRole("link")).toHaveText(["Início", "Médicos", "Novo", "Pesquisa", "Mais"]);
-  await nav(page).getByRole("link", { name: "Pesquisa" }).click();
+  // barra: Início, Médico, Exame, Novo, Remédio, Buscar, Mais
+  await expect(nav(page).getByRole("link")).toHaveText(["Início", "Médico", "Exame", "Novo", "Remédio", "Buscar", "Mais"]);
+  await nav(page).getByRole("link", { name: "Buscar" }).click();
   await expect(page).toHaveURL(/\/linha-do-tempo$/);
   await expect(page.getByRole("heading", { name: "Pesquisa" })).toBeVisible();
 });

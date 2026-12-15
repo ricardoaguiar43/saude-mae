@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { entrarComo } from "./helpers";
+import { entrarComo, nav } from "./helpers";
 
 function hojeMenos(dias: number) {
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -129,10 +129,16 @@ test("consulta mostra os exames pedidos nela, e o exame leva de volta à consult
   await expect(page).toHaveURL(/\/consultas\/00000000-0000-4000-8000-0000000000d1$/);
 });
 
-test("Mais lista Remédios; condições e ocorrências no formato da linha do tempo", async ({ page }) => {
+test("Exame e Remédio na barra; Mais só com condições e ocorrências, no formato da linha do tempo", async ({ page }) => {
   await entrarComo(page, "editor", "/mais");
-  await page.getByRole("link", { name: "Remédios" }).click();
+  const listas = page.getByRole("main").getByRole("link");
+  await expect(listas.filter({ hasText: /^(Consultas|Exames|Remédios)$/ })).toHaveCount(0);
+  await nav(page).getByRole("link", { name: "Exame" }).click();
+  await expect(page).toHaveURL(/\/exames$/);
+  await expect(nav(page).getByRole("link", { name: "Exame" })).toHaveAttribute("aria-current", "page");
+  await nav(page).getByRole("link", { name: "Remédio" }).click();
   await expect(page).toHaveURL(/\/remedios$/);
+  await expect(nav(page).getByRole("link", { name: "Mais" })).not.toHaveAttribute("aria-current", "page");
   await page.goto("/condicoes");
   await expect(page.getByTestId("item-linha").filter({ hasText: "Hipertensão arterial" })).toContainText("Condição");
   await page.goto("/ocorrencias");
