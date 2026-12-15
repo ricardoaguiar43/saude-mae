@@ -59,7 +59,7 @@ test("gravação segue ao navegar pelo app e vai para os anexos ao encerrar", as
   await esperarCronometro(page, 2);
 
   // Navegação interna (Link do app): o gravador fica no layout e continua.
-  await page.getByRole("link", { name: "Saúde da mãe" }).click();
+  await page.getByRole("link", { name: "Acompanhamento médico" }).click();
   await expect(page).toHaveURL(/\/inicio/);
   const barra = page.getByTestId("barra-gravando");
   await expect(barra).toContainText("Gravando");

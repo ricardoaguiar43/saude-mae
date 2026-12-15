@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
             <Link href="/inicio" className="flex items-center gap-2 font-semibold">
               <HeartPulse className="size-5 text-primary" aria-hidden />
-              Saúde da mãe
+              Acompanhamento médico
             </Link>
           </div>
           <div className="hidden md:block">

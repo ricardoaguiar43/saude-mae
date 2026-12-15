@@ -6,7 +6,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Saúde da mãe",
+  title: "Acompanhamento médico",
   description: "Registro de saúde da família",
   robots: { index: false, follow: false },
 };

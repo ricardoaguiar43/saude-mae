@@ -5,7 +5,7 @@ import { MENSAGEM_RESTRITO, loginPorSenhaHabilitado } from "@/lib/auth/acesso";
 import { entrarComGoogle } from "./actions";
 import { FormLoginSenha } from "./form-senha";
 
-export const metadata: Metadata = { title: "Entrar — Saúde da mãe" };
+export const metadata: Metadata = { title: "Entrar — Acompanhamento médico" };
 
 const MENSAGENS: Record<string, string> = {
   restrito: MENSAGEM_RESTRITO,
@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <HeartPulse className="size-6" aria-hidden />
           </span>
-          <h1 className="text-2xl font-semibold tracking-tight">Saúde da mãe</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Acompanhamento médico</h1>
           <p className="text-sm text-muted-foreground">Registro da família: consultas, exames e remédios num só lugar.</p>
         </div>
 
