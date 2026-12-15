@@ -7,7 +7,7 @@ describe("alterar_dose", () => {
     const medicamento = `Remédio ${sufixo()}`;
     const { data: ant } = await editor
       .from("prescricoes")
-      .insert({ medicamento, dose: "10 mg", posologia: "1x ao dia", inicio: "2026-01-10" })
+      .insert({ medicamento, dose: "10 mg", posologia: "1x ao dia", condicao: "Se dor", inicio: "2026-01-10" })
       .select()
       .single();
 
@@ -29,6 +29,7 @@ describe("alterar_dose", () => {
     expect(nova!.substitui_id).toBe(ant!.id);
     expect(nova!.dose).toBe("20 mg");
     expect(nova!.posologia).toBe("1x ao dia");
+    expect(nova!.condicao).toBe("Se dor");
     expect(nova!.inicio).toBe("2026-06-01");
     expect(nova!.fim).toBeNull();
     expect(nova!.consulta_id).toBe("00000000-0000-4000-8000-0000000000d2");

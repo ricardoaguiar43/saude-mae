@@ -70,7 +70,7 @@ export function linhaDaLista(entidade: NomeEntidade, r: Registro, medicos: Map<s
       return {
         id: r.id,
         titulo: [r.medicamento, r.dose].filter(Boolean).join(" "),
-        subtitulo: [r.posologia, med("medico_id")].filter(Boolean).join(" · "),
+        subtitulo: [r.posologia, r.condicao && `se: ${r.condicao}`, med("medico_id")].filter(Boolean).join(" · "),
         data: r.inicio ? formatarData(r.inicio as string, r.data_aproximada as boolean) : undefined,
         selo: r.fim ? "encerrada" : "em uso",
       };

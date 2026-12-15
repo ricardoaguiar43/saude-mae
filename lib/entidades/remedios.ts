@@ -7,6 +7,8 @@ export type ItemHistorico = {
   medicamento: string;
   dose: string | null;
   posologia: string | null;
+  /** Condição para tomar (SOS etc.); null = uso contínuo. */
+  condicao: string | null;
   inicio: string | null;
   fim: string | null;
   data_aproximada: boolean;
@@ -27,7 +29,7 @@ export async function historicoRemedios(): Promise<GrupoMedicamento[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("prescricoes")
-    .select("id, medicamento, dose, posologia, inicio, fim, data_aproximada, medico_id, consulta_id, motivo, substitui_id, criado_em, consulta:consultas(data_hora)")
+    .select("id, medicamento, dose, posologia, condicao, inicio, fim, data_aproximada, medico_id, consulta_id, motivo, substitui_id, criado_em, consulta:consultas(data_hora)")
     .is("excluido_em", null)
     .order("inicio", { ascending: false, nullsFirst: false })
     .order("criado_em", { ascending: false });
@@ -42,7 +44,7 @@ export async function historicoRemedios(): Promise<GrupoMedicamento[]> {
     if (!p.fim) g.emUso = true;
     const consulta = p.consulta as { data_hora: string } | null;
     g.itens.push({
-      id: p.id, medicamento: p.medicamento, dose: p.dose, posologia: p.posologia, inicio: p.inicio, fim: p.fim,
+      id: p.id, medicamento: p.medicamento, dose: p.dose, posologia: p.posologia, condicao: p.condicao, inicio: p.inicio, fim: p.fim,
       data_aproximada: p.data_aproximada, medico_id: p.medico_id, medico: p.medico_id ? (medicos.get(p.medico_id) ?? null) : null,
       consulta_id: p.consulta_id, consulta_data: consulta?.data_hora ?? null, motivo: p.motivo, substitui_id: p.substitui_id,
     });

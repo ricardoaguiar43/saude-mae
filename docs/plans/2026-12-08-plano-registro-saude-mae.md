@@ -245,6 +245,16 @@ Pedido do usuário para encurtar o caminho de hoje (gravação em app externo �
 - **Verificação:** typecheck, lint, Vitest 51/51 (novo `tests/unit/gravacao.test.ts`) e E2E 64/64 (novo `tests/e2e/gravacao.spec.ts`, com microfone falso do Chromium). Falta o teste de campo num Android real: 10 min com a tela apagada e o WhatsApp aberto no meio.
 - **Desvio do plano:** não usei `fake-indexeddb` no unitário. O IndexedDB real é exercitado no E2E (recarregar a página no meio e enviar a pendente).
 
+## Remédios condicionais (2026-12-15)
+Pedido do usuário: alguns remédios em uso só são tomados em certas situações (SOS, "em caso de dor"). Eles precisam de um campo próprio e de ficar no fim da lista.
+- **Banco:** migração `20261215000100_prescricoes_condicao.sql` cria a coluna `prescricoes.condicao` (nula = uso contínuo). A condição entra na `busca`, que foi recriada com o índice, e na view `prescricoes_em_uso`. `alterar_dose` passa a condição para a nova prescrição. Aplicada no local e na nuvem.
+- **Formulário:** logo depois de "Como tomar" vem a caixa "Condicional", tipo de campo novo `condicional` em `components/FormEntidade.tsx`. Marcada, ela abre "Condição para tomar", que é obrigatória. Desmarcada, a condição não é enviada e fica nula. A caixa não é coluna: o schema descarta `condicional`. Na carga dos lotes a caixa não vem, e vale a condição do lote.
+- **Lista:** em `/remedios` › Em uso, os de uso contínuo vêm primeiro e depois a seção "Só em certas situações". O Histórico e a lista genérica também mostram a condição.
+- **Dados:** 14 prescrições corrigidas nos lotes, nos dois bancos (ver `CONTINUACAO.md`).
+- **Verificação:**
+  - Typecheck, lint e Vitest 55/55, com o novo `tests/unit/prescricao-condicao.test.ts` e o `alterar-dose` herdando a condição.
+  - E2E: o teste novo do remédio condicional passou. O "critério 6" de exames falha depois das 21h de Brasília, porque o seed usa `current_date` em UTC e o teste usa a data de São Paulo. É um problema que já existia.
+
 ## Ideias para discutir depois
 - **Pendências** (pedido do usuário, 2026-12-11): o app não tem onde registrar pendências ("esclarecer X com a médica", "enviar Y"). Por ora, elas entram como tópico "PENDÊNCIAS COM A DRA. ..." nas condutas da consulta. A discutir: uma entidade ou tela de pendências, com médico, consulta de origem, situação (aberta/resolvida) e, talvez, aviso pelo lembrete diário, para ver numa lista só o que falta resolver com cada médico.
 

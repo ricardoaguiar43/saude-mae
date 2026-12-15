@@ -9,7 +9,9 @@ export type TipoCampo =
   | "medico"
   | "consulta"
   | "email"
-  | "tel";
+  | "tel"
+  /** Caixa "Condicional" que, marcada, abre o texto da condição. */
+  | "condicional";
 
 export type Opcao = { valor: string; rotulo: string };
 

@@ -285,14 +285,14 @@ isOneToOne: false
                   ]
                 },"prescricoes": {
                   Row: {
-                    "atualizado_em": string,"atualizado_por": string | null,"busca": unknown,"consulta_id": string | null,"criado_em": string,"criado_por": string | null,"data_aproximada": boolean,"dose": string | null,"excluido_em": string | null,"fim": string | null,"id": string,"inicio": string | null,"medicamento": string,"medico_id": string | null,"motivo": string | null,"observacoes": string | null,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"posologia": string | null,"principio_ativo": string | null,"substitui_id": string | null
+                    "atualizado_em": string,"atualizado_por": string | null,"busca": unknown,"condicao": string | null,"consulta_id": string | null,"criado_em": string,"criado_por": string | null,"data_aproximada": boolean,"dose": string | null,"excluido_em": string | null,"fim": string | null,"id": string,"inicio": string | null,"medicamento": string,"medico_id": string | null,"motivo": string | null,"observacoes": string | null,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"posologia": string | null,"principio_ativo": string | null,"substitui_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"consulta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data_aproximada"?: boolean,"dose"?: string | null,"excluido_em"?: string | null,"fim"?: string | null,"id"?: string,"inicio"?: string | null,"medicamento": string,"medico_id"?: string | null,"motivo"?: string | null,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"posologia"?: string | null,"principio_ativo"?: string | null,"substitui_id"?: string | null
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"condicao"?: string | null,"consulta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data_aproximada"?: boolean,"dose"?: string | null,"excluido_em"?: string | null,"fim"?: string | null,"id"?: string,"inicio"?: string | null,"medicamento": string,"medico_id"?: string | null,"motivo"?: string | null,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"posologia"?: string | null,"principio_ativo"?: string | null,"substitui_id"?: string | null
                   }
                   Update: {
-                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"consulta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data_aproximada"?: boolean,"dose"?: string | null,"excluido_em"?: string | null,"fim"?: string | null,"id"?: string,"inicio"?: string | null,"medicamento"?: string,"medico_id"?: string | null,"motivo"?: string | null,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"posologia"?: string | null,"principio_ativo"?: string | null,"substitui_id"?: string | null
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"condicao"?: string | null,"consulta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data_aproximada"?: boolean,"dose"?: string | null,"excluido_em"?: string | null,"fim"?: string | null,"id"?: string,"inicio"?: string | null,"medicamento"?: string,"medico_id"?: string | null,"motivo"?: string | null,"observacoes"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"posologia"?: string | null,"principio_ativo"?: string | null,"substitui_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -346,7 +346,7 @@ isOneToOne: false
                   ]
                 },"prescricoes_em_uso": {
                   Row: {
-                    "atualizado_em": string,"consulta_id": string | null,"criado_em": string,"data_aproximada": boolean,"dose": string | null,"id": string,"inicio": string | null,"medicamento": string,"medico_id": string | null,"medico_nome": string | null,"motivo": string | null,"observacoes": string | null,"posologia": string | null,"principio_ativo": string | null,"substitui_id": string | null
+                    "atualizado_em": string,"condicao": string | null,"consulta_id": string | null,"criado_em": string,"data_aproximada": boolean,"dose": string | null,"id": string,"inicio": string | null,"medicamento": string,"medico_id": string | null,"medico_nome": string | null,"motivo": string | null,"observacoes": string | null,"posologia": string | null,"principio_ativo": string | null,"substitui_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [

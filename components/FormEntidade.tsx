@@ -68,6 +68,9 @@ export function FormEntidade({
     if (c.tipo === "medico") {
       return <MedicoPicker key={c.nome} nome={c.nome} rotulo={c.rotulo} medicos={medicos} valorInicial={valor as string} erro={erro} />;
     }
+    if (c.tipo === "condicional") {
+      return <CampoCondicional key={c.nome} campo={c} valor={typeof valor === "string" ? valor : ""} erro={erro} />;
+    }
 
     let controle: React.ReactNode;
     switch (c.tipo) {
@@ -143,5 +146,44 @@ export function FormEntidade({
         {enviando ? "Salvando…" : rotuloSalvar}
       </Button>
     </form>
+  );
+}
+
+/** Caixa "Condicional": marcada, abre o texto da condição; desmarcada, a condição não é enviada (fica vazia). */
+function CampoCondicional({ campo, valor, erro }: { campo: Campo; valor: string; erro?: string }) {
+  const [marcado, setMarcado] = useState(valor !== "" || !!erro);
+  const id = `campo-${campo.nome}`;
+  return (
+    <div className="space-y-1.5">
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          name="condicional"
+          checked={marcado}
+          onChange={(e) => setMarcado(e.target.checked)}
+          className="size-5"
+        />
+        Condicional (só toma em certas situações)
+      </label>
+      {marcado && (
+        <>
+          <label htmlFor={id} className="text-sm font-medium">
+            {campo.rotulo}
+            <span className="text-destructive"> *</span>
+          </label>
+          <Input
+            id={id}
+            name={campo.nome}
+            defaultValue={valor}
+            autoFocus={valor === "" && !erro}
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? `${id}-erro` : campo.ajuda ? `${id}-ajuda` : undefined}
+            className="h-11"
+          />
+          {campo.ajuda && !erro && <p id={`${id}-ajuda`} className="text-xs text-muted-foreground">{campo.ajuda}</p>}
+          {erro && <p id={`${id}-erro`} className="text-sm text-destructive">{erro}</p>}
+        </>
+      )}
+    </div>
   );
 }

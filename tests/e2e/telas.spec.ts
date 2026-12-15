@@ -52,6 +52,42 @@ test("critério 4 — alterar a dose encerra a anterior e o Histórico mostra as
   await expect(page.getByText(/^Substituiu/)).toContainText("25 mg");
 });
 
+test("remédio condicional: a caixa abre a condição e a lista põe os condicionais depois", async ({ page }) => {
+  const remedio = `Bromo-${test.info().project.name}-${Date.now().toString(36)}`;
+  await entrarComo(page, "editor", "/prescricoes/novo");
+  await page.getByLabel(/^Remédio( \*)?$/).fill(remedio);
+  await page.getByLabel(/^Como tomar$/).fill("1 comprimido de 8 em 8 horas");
+  await expect(page.getByLabel(/^Condição para tomar/)).toHaveCount(0);
+  await page.getByLabel(/^Condicional/).check();
+
+  // Marcada e vazia: o servidor recusa
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Informe a condição.")).toBeVisible();
+
+  await page.getByLabel(/^Condição para tomar/).fill("Em caso de enjoo");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page).toHaveURL(/\/prescricoes\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+  await expect(page.locator('[data-campo="condicao"]')).toContainText("Em caso de enjoo");
+
+  await page.goto("/remedios");
+  await expect(page.getByTestId("em-uso").getByText(remedio)).toHaveCount(0);
+  const cond = page.getByRole("region", { name: "Só em certas situações" });
+  await expect(cond.getByRole("listitem").filter({ hasText: remedio })).toContainText("Em caso de enjoo");
+  // Seção dos condicionais vem depois da de uso contínuo (seed: Losartana, Sinvastatina)
+  const continuo = await page.getByTestId("em-uso").boundingBox();
+  const condicionais = await cond.boundingBox();
+  expect(condicionais!.y).toBeGreaterThan(continuo!.y);
+
+  // Desmarcar apaga a condição
+  await cond.getByRole("link", { name: new RegExp(remedio) }).click();
+  await page.getByRole("link", { name: /Editar/ }).click();
+  await expect(page.getByLabel(/^Condicional/)).toBeChecked();
+  await page.getByLabel(/^Condicional/).uncheck();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page).toHaveURL(/\/prescricoes\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+  await expect(page.locator('[data-campo="condicao"]')).toHaveCount(0);
+});
+
 test("critério 6 — filtro 'sangue' mostra o mais recente no topo, com a data em destaque", async ({ page }) => {
   await entrarComo(page, "editor", "/exames");
   await page.getByRole("navigation", { name: "Filtrar por categoria" }).getByRole("link", { name: "Sangue" }).click();

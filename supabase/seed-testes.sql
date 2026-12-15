@@ -77,6 +77,11 @@ insert into public.prescricoes (id, medicamento, principio_ativo, dose, posologi
   ('00000000-0000-4000-8000-0000000000f3', 'Sinvastatina', 'sinvastatina', '20 mg', '1 comprimido à noite',
    current_date - 95, null, '00000000-0000-4000-8000-0000000000c1', null, 'Colesterol alto', null);
 
+-- Remédio condicional (só em certas situações): aparece depois dos de uso contínuo em /remedios.
+insert into public.prescricoes (id, medicamento, dose, posologia, condicao, inicio, medico_id, motivo) values
+  ('00000000-0000-4000-8000-0000000000f4', 'Paracetamol', '500 mg', '1 comprimido até de 6 em 6 horas', 'Em caso de dor ou febre',
+   current_date - 60, '00000000-0000-4000-8000-0000000000c1', 'Dor');
+
 -- Condições e ocorrências ------------------------------------------------------------------
 insert into public.condicoes (id, tipo, nome, desde, status, medico_id) values
   ('00000000-0000-4000-8000-000000000101', 'diagnostico', 'Hipertensão arterial', current_date - 120, 'ativa', '00000000-0000-4000-8000-0000000000c1'),
