@@ -43,7 +43,7 @@ insert into public.membros (id, email, nome, papel, ativo, recebe_lembretes) val
 -- Médicos ---------------------------------------------------------------------------
 insert into public.medicos (id, nome, especialidade, crm, local) values
   ('00000000-0000-4000-8000-0000000000c1', 'Dra. Helena Prado', 'Cardiologia', 'CRM-SP 100001', 'Clínica Coração'),
-  ('00000000-0000-4000-8000-0000000000c2', 'Dr. Marcos Lima', 'Geriatria', 'CRM-SP 100002', 'Consultório Vila Nova'),
+  ('00000000-0000-4000-8000-0000000000c2', 'Dr. Marcos Lima', 'Geriatria', 'CRM-SP 100002', E'Consultório Vila Nova\nUnidade Jardim Fictício'),
   ('00000000-0000-4000-8000-0000000000c3', 'Dra. Sofia Reis', 'Endocrinologia', null, 'Hospital Central');
 
 -- Consultas -------------------------------------------------------------------------

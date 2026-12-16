@@ -141,10 +141,14 @@ const SECOES: Secao[] = [
             <B>Médico</B>: comece a digitar o nome e escolha na lista. Se o médico ainda não existir, toque em
             <B> Cadastrar “nome”</B>.
           </li>
+          <li>
+            <B>Local</B>: ao escolher o médico, vem o endereço principal dele. Se houver outro, toque em <B>Usar</B> para
+            trocar. Os endereços ficam no cadastro do médico, um por linha.
+          </li>
           <li><B>Motivo</B>: por que a consulta foi marcada.</li>
           <li><B>Resumo</B>: o que foi dito e examinado.</li>
           <li><B>Condutas</B>: exames pedidos, mudanças de remédio, cuidados.</li>
-          <li><B>Mostrar mais</B> abre os campos menos usados: local, se foi presencial ou teleconsulta e o retorno previsto.</li>
+          <li><B>Mostrar mais</B> abre os campos menos usados: se foi presencial ou teleconsulta e o retorno previsto.</li>
           <li>Se não souber o dia exato, marque <B>Data aproximada</B> (só sei o mês ou o ano).</li>
         </Lista>
         <p>

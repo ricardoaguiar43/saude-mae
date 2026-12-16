@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Campo, Opcao } from "@/lib/entidades/campos";
 import type { EstadoForm } from "@/lib/entidades/acoes";
+import { enderecos } from "@/lib/entidades/enderecos";
 import { MedicoPicker, type OpcaoMedico } from "./MedicoPicker";
 
 export type Valores = Record<string, string | boolean>;
@@ -40,6 +41,19 @@ export function FormEntidade({
   const erros = estado.erros ?? {};
   const algumErroEmExtra = extras.some((c) => erros[c.nome]);
 
+  // Na consulta, o Local acompanha o médico: vem o endereço principal e os outros ficam a um toque.
+  const temLocalDoMedico = campos.some((c) => c.tipo === "medico") && campos.some((c) => c.nome === "local");
+  const enderecosDe = (id: string) => enderecos(medicos.find((m) => m.id === id)?.local);
+  const [medicoId, setMedicoId] = useState(String(valores.medico_id ?? ""));
+  // Registro novo chega sem "local"; na edição, o que está gravado (mesmo vazio) é mantido.
+  const [local, setLocal] = useState(() => String(valores.local ?? enderecosDe(medicoId)[0] ?? ""));
+
+  function trocarMedico(id: string) {
+    // Só substitui o que está vazio ou veio do médico anterior; o que foi digitado fica.
+    if (!local.trim() || enderecosDe(medicoId).includes(local.trim())) setLocal(enderecosDe(id)[0] ?? "");
+    setMedicoId(id);
+  }
+
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -66,12 +80,23 @@ export function FormEntidade({
     };
 
     if (c.tipo === "medico") {
-      return <MedicoPicker key={c.nome} nome={c.nome} rotulo={c.rotulo} medicos={medicos} valorInicial={valor as string} erro={erro} />;
+      return (
+        <MedicoPicker
+          key={c.nome}
+          nome={c.nome}
+          rotulo={c.rotulo}
+          medicos={medicos}
+          valorInicial={valor as string}
+          erro={erro}
+          aoMudar={temLocalDoMedico ? trocarMedico : undefined}
+        />
+      );
     }
     if (c.tipo === "condicional") {
       return <CampoCondicional key={c.nome} campo={c} valor={typeof valor === "string" ? valor : ""} erro={erro} />;
     }
 
+    const doMedico = temLocalDoMedico && c.nome === "local";
     let controle: React.ReactNode;
     switch (c.tipo) {
       case "textoLongo":
@@ -91,7 +116,18 @@ export function FormEntidade({
       }
       default: {
         const tipo = { data: "date", dataHora: "datetime-local", email: "email", tel: "tel", texto: "text" }[c.tipo] ?? "text";
-        controle = <Input {...comum} type={tipo} className="h-11" />;
+        controle = doMedico ? (
+          <Input
+            {...comum}
+            defaultValue={undefined}
+            value={local}
+            onChange={(e) => setLocal(e.target.value)}
+            type={tipo}
+            className="h-11"
+          />
+        ) : (
+          <Input {...comum} type={tipo} className="h-11" />
+        );
       }
     }
 
@@ -102,6 +138,20 @@ export function FormEntidade({
           {c.obrigatorio && <span className="text-destructive"> *</span>}
         </label>
         {controle}
+        {doMedico &&
+          enderecosDe(medicoId)
+            .filter((e) => e !== local.trim())
+            .map((e) => (
+              <Button
+                key={e}
+                type="button"
+                variant="outline"
+                onClick={() => setLocal(e)}
+                className="h-auto w-full justify-start py-2 text-left whitespace-normal"
+              >
+                Usar: {e}
+              </Button>
+            ))}
         {c.ajuda && !erro && <p id={`${id}-ajuda`} className="text-xs text-muted-foreground">{c.ajuda}</p>}
         {erro && <p id={`${id}-erro`} className="text-sm text-destructive">{erro}</p>}
       </div>

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { criarMedicoRapido } from "@/lib/entidades/acoes";
 import { compararMedicos } from "@/lib/entidades/ordem-medicos";
 
-export type OpcaoMedico = { id: string; nome: string; especialidade: string | null; favorito?: boolean };
+export type OpcaoMedico = { id: string; nome: string; especialidade: string | null; local: string | null; favorito?: boolean };
 
 const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
@@ -16,12 +16,15 @@ export function MedicoPicker({
   medicos: iniciais,
   valorInicial,
   erro,
+  aoMudar,
 }: {
   nome: string;
   rotulo: string;
   medicos: OpcaoMedico[];
   valorInicial?: string;
   erro?: string;
+  /** Avisa a troca de médico (vazio quando é retirado). */
+  aoMudar?: (id: string) => void;
 }) {
   const id = useId();
   const [medicos, setMedicos] = useState(iniciais);
@@ -38,8 +41,13 @@ export function MedicoPicker({
   }, [busca, medicos]);
   const existeIgual = medicos.some((m) => normalizar(m.nome) === normalizar(busca));
 
+  function selecionar(id: string) {
+    setSelecionado(id);
+    aoMudar?.(id);
+  }
+
   function escolher(m: OpcaoMedico) {
-    setSelecionado(m.id);
+    selecionar(m.id);
     setBusca("");
     setAberto(false);
   }
@@ -49,7 +57,7 @@ export function MedicoPicker({
     iniciar(async () => {
       const r = await criarMedicoRapido(busca);
       if ("erro" in r) return setFalha(r.erro);
-      const novo = { ...r, especialidade: null };
+      const novo = { ...r, especialidade: null, local: null };
       setMedicos((lista) => [...lista, novo].sort(compararMedicos));
       escolher(novo);
     });
@@ -64,7 +72,7 @@ export function MedicoPicker({
           <span data-testid={`${nome}-selecionado`}>{atual.nome}</span>
           <button
             type="button"
-            onClick={() => setSelecionado("")}
+            onClick={() => selecionar("")}
             className="rounded p-1 text-muted-foreground hover:text-foreground"
             aria-label={`Trocar ${rotulo.toLowerCase()}`}
           >

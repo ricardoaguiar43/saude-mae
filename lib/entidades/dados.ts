@@ -8,6 +8,7 @@ import { OPCOES_CATEGORIA } from "./exames";
 import { OPCOES_OCORRENCIA } from "./ocorrencias";
 import { ordenarAbertas } from "./pendencias";
 import { compararMedicos } from "./ordem-medicos";
+import { enderecos } from "./enderecos";
 
 export type Registro = Record<string, unknown> & { id: string; excluido_em: string | null };
 
@@ -51,7 +52,7 @@ export function linhaDaLista(entidade: NomeEntidade, r: Registro, medicos: Map<s
   const med = (k: string) => (r[k] ? medicos.get(r[k] as string) : undefined);
   switch (entidade) {
     case "medicos":
-      return { id: r.id, titulo: r.nome as string, subtitulo: [r.especialidade, r.local].filter(Boolean).join(" · ") };
+      return { id: r.id, titulo: r.nome as string, subtitulo: [r.especialidade, enderecos(r.local).join(" / ")].filter(Boolean).join(" · ") };
     case "consultas":
       return {
         id: r.id,
@@ -137,13 +138,13 @@ export async function obter(entidade: NomeEntidade, id: string): Promise<Registr
   return data as unknown as Registro | null;
 }
 
-export type OpcaoMedico = { id: string; nome: string; especialidade: string | null; favorito?: boolean };
+export type OpcaoMedico = { id: string; nome: string; especialidade: string | null; local: string | null; favorito?: boolean };
 
 export async function opcoesMedicos(): Promise<OpcaoMedico[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("medicos")
-    .select("id, nome, especialidade, favorito")
+    .select("id, nome, especialidade, local, favorito")
     .is("excluido_em", null);
   if (error) throw error;
   return data.sort(compararMedicos);
@@ -202,13 +203,14 @@ export function itemDaLista(
     case "consultas": {
       const medico = r.medico_id ? medicos.get(r.medico_id as string) : undefined;
       const motivo = (r.motivo as string | null) || null;
+      const local = (r.local as string | null) || null;
       return {
         tipo: "consulta",
         rotulo: "Consulta",
         data: formatarData(dataLocal(r.data_hora as string), aproximada),
         titulo: medico?.nome ?? motivo ?? "Consulta",
         status: r.status as string,
-        linhas: medico ? [medico.especialidade, motivo] : [],
+        linhas: medico ? [medico.especialidade, local, motivo] : [local],
         href,
         destaque: r.favorito === true,
       };

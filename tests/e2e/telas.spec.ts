@@ -118,6 +118,35 @@ test("detalhe do médico mostra consultas, exames pedidos e prescrições", asyn
   await expect(page.getByRole("region", { name: "Prescrições" })).toContainText("Losartana 50 mg");
 });
 
+test("consulta vem com o endereço principal do médico, troca pelo outro e mostra na lista", async ({ page }) => {
+  const motivo = `Endereço-${test.info().project.name}-${Date.now().toString(36)}`;
+  await entrarComo(page, "editor", "/consultas/novo");
+  const local = page.getByLabel(/^Local$/);
+  const medico = page.getByRole("combobox", { name: "Médico" });
+  await medico.fill("Marcos");
+  await page.getByRole("option", { name: /Marcos Lima/ }).click();
+  await expect(local).toHaveValue("Consultório Vila Nova");
+
+  // Trocar de médico troca o endereço que veio do anterior
+  await page.getByRole("button", { name: "Trocar médico" }).click();
+  await medico.fill("Helena");
+  await page.getByRole("option", { name: /Helena Prado/ }).click();
+  await expect(local).toHaveValue("Clínica Coração");
+  await page.getByRole("button", { name: "Trocar médico" }).click();
+  await medico.fill("Marcos");
+  await page.getByRole("option", { name: /Marcos Lima/ }).click();
+
+  await page.getByRole("button", { name: "Usar: Unidade Jardim Fictício" }).click();
+  await expect(local).toHaveValue("Unidade Jardim Fictício");
+  await page.getByLabel(/^Motivo$/).fill(motivo);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page).toHaveURL(/\/consultas\/[0-9a-f-]{36}/, { timeout: 15_000 });
+  await expect(page.locator('[data-campo="local"]')).toContainText("Unidade Jardim Fictício");
+
+  await page.goto("/consultas");
+  await expect(page.getByRole("listitem").filter({ hasText: motivo })).toContainText("Unidade Jardim Fictício");
+});
+
 test("consulta mostra os exames pedidos nela, e o exame leva de volta à consulta", async ({ page }) => {
   await entrarComo(page, "editor", "/consultas/00000000-0000-4000-8000-0000000000d1");
   const exames = page.getByRole("region", { name: "Exames desta consulta" });
