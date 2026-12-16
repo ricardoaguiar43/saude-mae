@@ -9,7 +9,7 @@ condições, ocorrências, anexos e mensagens importadas). Tudo em português: t
 - Spec: `docs/specs/2026-12-08-registro-saude-mae.md`. Plano e estado das fases: `docs/plans/2026-12-08-plano-registro-saude-mae.md` (seção "Estado da fase 8" para a importação).
 - Banco: `supabase/migrations/` é a fonte da verdade (enums, RLS, histórico por trigger em `historico_alteracoes`).
 - Importação (fase 8): `importacao/carga.ts` + `importacao/carregar.ts` (carga dos lotes), `importacao/schema-revisao.json` (formato dos lotes), scripts Python em `importacao/` (ambiente `importacao/.venv`).
-- Fora do git, com dado pessoal: `acervo/`, `importacao/revisao/` (lotes `lote-NNN-*.json/.md`, `mensagens-excluidas.txt`) e `importacao/trabalho/` (geradores `gerar_lote_NNN.py`, `mensagens.jsonl`, transcrições e `CONTINUACAO.md`, as notas para retomar a fase 8).
+- Fora do git, com dado pessoal: `acervo/`, `importacao/revisao/` (lotes `lote-NNN-*.json/.md`, `mensagens-excluidas.txt`) e `importacao/trabalho/` (geradores `gerar_lote_NNN.py`, `mensagens.jsonl`, transcrições, `CONTINUACAO.md`, as notas para retomar a fase 8, e `config-whatsapp.json` com a conversa principal).
 
 ## Comandos
 - `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test` (Vitest), `npm run test:e2e`.
@@ -18,6 +18,7 @@ condições, ocorrências, anexos e mensagens importadas). Tudo em português: t
 - Nuvem: `npx supabase db push --remote` (a CLI mira o local por padrão).
 - Simular a carga: `npx tsx importacao/carregar.ts --simular [--revisao <pasta>] [--env <arquivo>]`. Gravar: sem `--simular`; na nuvem, `--env importacao/.env.nuvem --confirmar-remoto`.
 - Gerar um lote: `importacao/.venv/Scripts/python importacao/trabalho/gerar_lote_NNN.py`.
+- Novidades do WhatsApp: `/atualizar-whatsapp` (skill em `.claude/skills/`). O usuário exporta a conversa pelo celular; `npx tsx importacao/ultima-mensagem-whatsapp.ts` dá o ponto de partida; `importacao/mesclar_whatsapp.py <zip> --desde <dia> --simular` → sem `--simular` e com `--apagar-export` acrescenta só as novidades ao `mensagens.jsonl`, extrai só as mídias novas e troca o zip por um `.txt` do trecho novo (o export original nunca é apagado).
 
 ## Regras da importação
 - Ao retomar a fase 8, ler antes `importacao/trabalho/CONTINUACAO.md` (seção "Próxima sessão" mais recente).

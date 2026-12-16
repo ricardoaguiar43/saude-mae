@@ -255,6 +255,21 @@ Pedido do usuário: alguns remédios em uso só são tomados em certas situaçõ
   - Typecheck, lint e Vitest 55/55, com o novo `tests/unit/prescricao-condicao.test.ts` e o `alterar-dose` herdando a condição.
   - E2E: o teste novo do remédio condicional passou. O "critério 6" de exames falha depois das 21h de Brasília, porque o seed usa `current_date` em UTC e o teste usa a data de São Paulo. É um problema que já existia.
 
+## Novidades do WhatsApp por export do celular (2026-12-16)
+Pedido do usuário: atualizar a base sem separar as novidades à mão. Agora, `/atualizar-whatsapp` acrescenta só as novidades de um export novo da conversa.
+- **Fluxo:** o usuário exporta pelo celular, com mídia. A skill `.claude/skills/atualizar-whatsapp` acha o ponto de partida, traduz pedidos como "a partir do dia 02/12/26, ignorando o dia 05/12 entre 14h e 18h" para as opções e mescla. Daí em diante segue o fluxo de lote de sempre.
+- **Ponto de partida** (`importacao/ultima-mensagem-whatsapp.ts`): a última mensagem da conversa principal no local, na nuvem e no `mensagens.jsonl`, só leitura. Vale a mais antiga das três.
+- **Mesclagem** (`importacao/mesclar_whatsapp.py`):
+  - **Refs:** lê o export com o `extrair_whatsapp.py` e calcula as refs sob o nome canônico da conversa (`conversa_principal` em `importacao/trabalho/config-whatsapp.json`, fora do git). Assim, uma mensagem já importada tem a mesma ref.
+  - **Repetidas e sobreposição:** as repetidas saem pela ref ou por (minuto, autor, texto). O dia da última mensagem é relido de propósito, e toda mensagem dele precisa estar no jsonl; senão, nada é gravado.
+  - **Opções:** `--desde`, `--ate`, `--ignorar` (repetível) e `--selecionar`, que vale para outras conversas: delas só entram as mensagens escolhidas.
+  - **Relatório:** `novidades-<data>.md`, com as mídias, as que não vieram no export e as suspeitas de dado sensível.
+  - **Espaço em disco:** um export com mídia passa de 1 GB, e o histórico já importado não precisa ficar repetido. Por isso a simulação só lê o texto do zip. Ao gravar, saem do zip só as mídias das mensagens novas. Com `--apagar-export`, sobra ao lado do zip um `.txt` só com o trecho novo, e o zip é apagado. O export original (`export_original` no config) nunca é apagado.
+- **Conferido com o export de 08/12:** desde 05/12, 7 repetidas; desde 01/11, 556 repetidas. Em nenhum dos dois houve mensagem nova ou divergente.
+- **Testes:** `importacao/tests/test_mesclar_whatsapp.py` (13 testes, com dados fictícios).
+- **Primeiro uso (16/12):** export do grupo de 16/12 mesclado a partir de 15/12 00:13 (10 mensagens novas, zip apagado) e carregado no lote-021 (consulta de oncologia de 16/12, com gravação, transcrição, cartão de retorno e pedido de exames), no local e na nuvem.
+- **Desvio:** primeiro tentei ler as novidades pelo WhatsApp Web, automatizado e só leitura. O usuário desistiu dessa via. Ela era frágil: o histórico vinha aos poucos do celular, e a página só preenche as mensagens que estão na tela. Também envolvia automação no WhatsApp. O código foi removido.
+
 ## Ideias para discutir depois
 - **Pendências** (pedido do usuário, 2026-12-11): o app não tem onde registrar pendências ("esclarecer X com a médica", "enviar Y"). Por ora, elas entram como tópico "PENDÊNCIAS COM A DRA. ..." nas condutas da consulta. A discutir: uma entidade ou tela de pendências, com médico, consulta de origem, situação (aberta/resolvida) e, talvez, aviso pelo lembrete diário, para ver numa lista só o que falta resolver com cada médico.
 
