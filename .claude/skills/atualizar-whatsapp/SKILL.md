@@ -55,9 +55,9 @@ Se o pedido for ambíguo (ex.: "semana passada"), pergunte as datas.
 1. Dado sensível (senha, CPF, código): a ref vai para `importacao/revisao/mensagens-excluidas.txt` (como sempre).
 2. Áudios novos: transcrever com `importacao/transcrever.py`; o texto vai em `anexos.texto_extraido`.
 3. Gravação ou foto de consulta: conferir se a consulta já tem o anexo vindo do app (não duplicar).
-4. Ler `importacao/trabalho/CONTINUACAO.md` (seção "Próxima sessão" mais recente) e mostrar ao usuário o plano do lote:
+4. Ler `importacao/trabalho/ROTINA.md` e mostrar ao usuário o plano do lote:
    o que cria, o que só atualiza (consultas agendadas → realizadas no lote de origem, com `nota_revisao`), dúvidas.
 5. Seguir o fluxo do CLAUDE.md: gerar → simular numa cópia → revisão do usuário → carga local → `edicoes-app.mts` →
    simular → carga na nuvem → simular sem mudanças. As mensagens novas entram na busca pela própria carga
    (`carregar.ts` lê o `mensagens.jsonl` inteiro).
-6. Registrar em `CONTINUACAO.md` o export usado, até quando ele vai e os trechos ignorados.
+6. Registrar em `ROTINA.md` (seção Estado) o export usado, até quando ele vai e os trechos ignorados.
