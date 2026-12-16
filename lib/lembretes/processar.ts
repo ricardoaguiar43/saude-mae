@@ -4,7 +4,7 @@ import type { EnviadorEmail } from "@/lib/email";
 import { dataLocal, formatarData, formatarDataHora, inicioDoDiaSP, somarDias } from "@/lib/formato";
 
 type Evento = {
-  entidade_tipo: "consultas" | "exames";
+  entidade_tipo: "consultas" | "exames" | "pendencias";
   id: string;
   quando: string;
   titulo: string;
@@ -15,7 +15,8 @@ type Evento = {
 export type Resumo = { eventos: number; enviados: number; falhas: number; jaEnviados: number };
 
 /**
- * Envia um e-mail por membro optante para cada consulta/exame agendado para amanhã (São Paulo).
+ * Envia um e-mail por membro optante para cada consulta/exame agendado para amanhã (São Paulo) e para cada pendência
+ * aberta que vence amanhã. O lembrete da consulta lista as pendências abertas com o médico dela.
  * Também tenta de novo, para os eventos de hoje que ainda não aconteceram, os envios que falharam.
  * Cada tentativa fica em lembretes_enviados; um envio com sucesso nunca se repete.
  */
@@ -30,10 +31,10 @@ export async function processarLembretes(
   const depois = somarDias(hoje, 2);
   const appUrl = (opcoes.appUrl ?? process.env.APP_URL ?? "").replace(/\/$/, "");
 
-  const [consultas, exames, membros] = await Promise.all([
+  const [consultas, exames, pendencias, membros] = await Promise.all([
     supabase
       .from("consultas")
-      .select("id, data_hora, motivo, local, medico:medicos(nome)")
+      .select("id, data_hora, motivo, local, medico_id, medico:medicos(nome)")
       .eq("status", "agendada")
       .is("excluido_em", null)
       .gte("data_hora", agora.toISOString())
@@ -45,9 +46,18 @@ export async function processarLembretes(
       .is("excluido_em", null)
       .gte("data", hoje)
       .lte("data", amanha),
+    supabase
+      .from("pendencias")
+      .select("id, titulo, prazo, medico_id, consulta_id")
+      .eq("status", "aberta")
+      .is("excluido_em", null),
     supabase.from("membros").select("id, email, nome").eq("ativo", true).eq("recebe_lembretes", true),
   ]);
-  for (const r of [consultas, exames, membros]) if (r.error) throw r.error;
+  for (const r of [consultas, exames, pendencias, membros]) if (r.error) throw r.error;
+
+  /** Pendências a tratar numa consulta: as que surgiram nela e as do mesmo médico. */
+  const daConsulta = (c: { id: string; medico_id: string | null }) =>
+    pendencias.data!.filter((p) => p.consulta_id === c.id || (c.medico_id !== null && p.medico_id === c.medico_id));
 
   const eventos: Evento[] = [
     ...consultas.data!.map((c) => {
@@ -55,7 +65,11 @@ export async function processarLembretes(
       return {
         entidade_tipo: "consultas" as const, id: c.id, quando: formatarDataHora(c.data_hora),
         titulo: `Consulta${medico ? ` com ${medico}` : ""}`,
-        detalhes: [c.motivo && `Motivo: ${c.motivo}`, c.local && `Local: ${c.local}`].filter(Boolean) as string[],
+        detalhes: [
+          c.motivo && `Motivo: ${c.motivo}`,
+          c.local && `Local: ${c.local}`,
+          ...(daConsulta(c).length ? ["", "Pendências para tratar:", ...daConsulta(c).map((p) => `- ${p.titulo}`)] : []),
+        ].filter((l): l is string => typeof l === "string"),
         amanha: dataLocal(c.data_hora) === amanha,
       };
     }),
@@ -65,6 +79,14 @@ export async function processarLembretes(
       detalhes: e.laboratorio_local ? [`Local: ${e.laboratorio_local}`] : [],
       amanha: e.data === amanha,
     })),
+    ...pendencias.data!
+      .filter((p) => p.prazo === hoje || p.prazo === amanha)
+      .map((p) => ({
+        entidade_tipo: "pendencias" as const, id: p.id, quando: `prazo ${formatarData(p.prazo)}`,
+        titulo: `Pendência: ${p.titulo}`,
+        detalhes: [],
+        amanha: p.prazo === amanha,
+      })),
   ];
 
   const resumo: Resumo = { eventos: eventos.filter((e) => e.amanha).length, enviados: 0, falhas: 0, jaEnviados: 0 };

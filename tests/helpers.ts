@@ -47,6 +47,7 @@ export const TABELAS = [
   "prescricoes",
   "condicoes",
   "ocorrencias",
+  "pendencias",
   "anexos",
   "mensagens_importadas",
   "historico_alteracoes",

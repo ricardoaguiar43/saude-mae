@@ -19,7 +19,7 @@ export default async function PreferenciasPage() {
           <span>
             <span className="block font-medium">Receber lembretes por e-mail</span>
             <span className="block text-sm text-muted-foreground">
-              Um e-mail para {membro.email} no dia anterior a consultas e exames agendados.
+              Um e-mail para {membro.email} no dia anterior a consultas, exames agendados e prazos de pendências.
             </span>
           </span>
         </label>

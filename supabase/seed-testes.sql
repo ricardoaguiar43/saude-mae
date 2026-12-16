@@ -89,3 +89,14 @@ insert into public.condicoes (id, tipo, nome, desde, status, medico_id) values
 
 insert into public.ocorrencias (id, data, tipo, descricao) values
   ('00000000-0000-4000-8000-000000000201', current_date - 45, 'queda', 'Escorregou no banheiro, sem fratura.');
+
+-- Pendências (uma vencida, uma com prazo à frente, uma sem prazo e uma resolvida). Nenhuma vence hoje ou amanhã,
+-- para não entrar nos lembretes dos testes.
+insert into public.pendencias (id, titulo, detalhes, prazo, status, medico_id, consulta_id) values
+  ('00000000-0000-4000-8000-000000000301', 'Perguntar sobre o horário da losartana', 'Tomar de manhã ou à noite?', null, 'aberta',
+   '00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000d2'),
+  ('00000000-0000-4000-8000-000000000302', 'Levar o resultado do TSH', null, current_date + 10, 'aberta',
+   '00000000-0000-4000-8000-0000000000c3', null),
+  ('00000000-0000-4000-8000-000000000303', 'Marcar o dentista', null, current_date - 3, 'aberta', null, null),
+  ('00000000-0000-4000-8000-000000000304', 'Enviar as fotos da pressão', null, null, 'resolvida',
+   '00000000-0000-4000-8000-0000000000c2', null);

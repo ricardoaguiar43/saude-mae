@@ -21,6 +21,7 @@ function Grupo({ itens }: { itens: { href: string; rotulo: string }[] }) {
 export default async function MaisPage() {
   const membro = await obterMembro();
   const listas = [
+    { href: "/pendencias", rotulo: "Pendências" },
     { href: "/condicoes", rotulo: "Condições" },
     { href: "/ocorrencias", rotulo: "Ocorrências" },
   ];

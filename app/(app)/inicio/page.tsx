@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { CalendarCheck, FlaskConical, Mic, SlidersHorizontal } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
+import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { ListaConsultas, type TrechoBusca } from "@/components/ListaConsultas";
+import { ListaPendencias } from "@/components/ListaPendencias";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { obterMembro } from "@/lib/auth/sessao";
-import { dadosMedicos, listarConsultas, mapaMedicos } from "@/lib/entidades/dados";
+import { criarPendenciaRapida } from "@/lib/entidades/acoes";
+import { dadosMedicos, listarConsultas, listarPendencias, mapaMedicos } from "@/lib/entidades/dados";
 import { compararMedicos } from "@/lib/entidades/ordem-medicos";
+import { TITULO_PENDENCIA } from "@/lib/entidades/pendencias";
 import { buscarTexto } from "@/lib/entidades/linha-do-tempo";
 import { dataLocal, formatarData, formatarDataHora, hojeLocal, inicioDoDiaSP } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -16,6 +20,8 @@ type Proximo = { tipo: "consulta" | "exame"; id: string; quando: string; ordem: 
 const UUID = /^[0-9a-f-]{36}$/i;
 const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const SELECT = "h-11 w-full rounded-lg border bg-background px-3 text-sm";
+/** Pendências no Início; as demais ficam em /pendencias, para as consultas não irem parar longe. */
+const PENDENCIAS_NO_INICIO = 5;
 
 export default async function InicioPage({ searchParams }: PageProps<"/inicio">) {
   const sp = await searchParams;
@@ -30,7 +36,7 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
   const supabase = await criarClienteServidor();
   const hoje = hojeLocal();
 
-  const [consultas, exames, todas] = await Promise.all([
+  const [consultas, exames, todas, pendencias] = await Promise.all([
     supabase
       .from("consultas")
       .select("id, data_hora, motivo, local, medico_id")
@@ -48,6 +54,7 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
       .order("data")
       .limit(10),
     listarConsultas(),
+    listarPendencias({ status: "aberta" }),
   ]);
   for (const r of [consultas, exames]) if (r.error) throw r.error;
   const realizadas = todas.filter((c) => c.status !== "agendada");
@@ -119,6 +126,33 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
                 );
               })}
             </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="pendencias" className="space-y-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="pendencias" className="text-lg font-semibold">
+              Pendências{pendencias.length > 0 && ` (${pendencias.length})`}
+            </h2>
+            <Link href="/pendencias" className="link text-sm">Ver todas</Link>
+          </div>
+          <form action={criarPendenciaRapida} className="flex gap-2">
+            <Input
+              name="titulo"
+              required
+              maxLength={TITULO_PENDENCIA}
+              aria-label="Nova pendência"
+              placeholder="Nova pendência…"
+              autoComplete="off"
+              className="h-11 bg-background"
+            />
+            <BotaoEnviar className="h-11 shrink-0">Adicionar</BotaoEnviar>
+          </form>
+          <ListaPendencias pendencias={pendencias.slice(0, PENDENCIAS_NO_INICIO)} vazio="Nenhuma pendência aberta." />
+          {pendencias.length > PENDENCIAS_NO_INICIO && (
+            <p className="text-sm">
+              <Link href="/pendencias" className="link">Ver mais {pendencias.length - PENDENCIAS_NO_INICIO}</Link>
+            </p>
           )}
         </section>
 

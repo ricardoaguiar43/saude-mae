@@ -5,6 +5,7 @@ import { consultaDef, consultaSchema } from "./consultas";
 import { exameDef, exameSchema } from "./exames";
 import { medicoDef, medicoSchema } from "./medicos";
 import { ocorrenciaDef, ocorrenciaSchema } from "./ocorrencias";
+import { pendenciaDef, pendenciaSchema } from "./pendencias";
 import { prescricaoDef, prescricaoSchema } from "./prescricoes";
 
 export * from "./campos";
@@ -16,6 +17,7 @@ export const DEFS: Record<NomeEntidade, DefEntidade> = {
   prescricoes: prescricaoDef,
   condicoes: condicaoDef,
   ocorrencias: ocorrenciaDef,
+  pendencias: pendenciaDef,
 };
 
 export const SCHEMAS: Record<NomeEntidade, z.ZodType<Record<string, unknown>>> = {
@@ -25,6 +27,7 @@ export const SCHEMAS: Record<NomeEntidade, z.ZodType<Record<string, unknown>>> =
   prescricoes: prescricaoSchema,
   condicoes: condicaoSchema,
   ocorrencias: ocorrenciaSchema,
+  pendencias: pendenciaSchema,
 };
 
 /** Rota do app para um tipo da linha do tempo/busca. */
@@ -35,4 +38,5 @@ export const ROTA_DO_TIPO: Record<string, NomeEntidade> = {
   prescricao: "prescricoes",
   condicao: "condicoes",
   ocorrencia: "ocorrencias",
+  pendencia: "pendencias",
 };

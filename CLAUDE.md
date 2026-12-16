@@ -3,7 +3,7 @@
 @AGENTS.md
 
 App Next.js + Supabase para a família registrar e consultar a saúde da mãe (consultas, exames, remédios, médicos,
-condições, ocorrências, anexos e mensagens importadas). Tudo em português: tabelas, colunas, rotas e textos.
+condições, ocorrências, pendências, anexos e mensagens importadas). Tudo em português: tabelas, colunas, rotas e textos.
 
 ## Onde está o quê
 - Spec: `docs/specs/2026-12-08-registro-saude-mae.md`. Plano e estado das fases: `docs/plans/2026-12-08-plano-registro-saude-mae.md` (seção "Estado da fase 8" para a importação).
@@ -27,6 +27,7 @@ condições, ocorrências, anexos e mensagens importadas). Tudo em português: t
 - Itens aprovados: o `.json` vale. Correções vão direto no `.json` do lote de origem, com `nota_revisao`. Nunca rodar `gerar_lote_001.py` de novo. A mesma chave em dois lotes é erro na carga.
 - A família também edita pelo app, e a carga sobrescreve o banco com o `.json`. Antes de corrigir um item num lote e antes de cada carga na nuvem: `npx tsx importacao/trabalho/edicoes-app.mts --desde <última carga>`. O que foi editado pelo app vai antes para o `.json` (valor da nuvem, com `nota_revisao`), e só então entra a correção.
 - Antes de criar, corrigir ou revisar uma consulta, use a skill `resumo-consulta`.
+- Pendências (o que falta resolver) vivem só no banco, **fora dos lotes**: a família as resolve no app. Listar, criar e resolver: `npx tsx importacao/trabalho/pendencias.mts` (`--env`, `--simular`); vale o ok antes de gravar.
 - Dado sensível nas mensagens (senha, CPF, código): a ref vai para `importacao/revisao/mensagens-excluidas.txt` e a mensagem é apagada dos dois bancos com `importacao/trabalho/apagar_mensagens.mts`.
 - Ao concluir um lote: atualizar o estado e as pendências no `ROTINA.md`. Se o trabalho for continuar, sugerir uma sessão nova e dar um prompt pronto.
 

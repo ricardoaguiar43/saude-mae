@@ -18,7 +18,7 @@ Público: o responsável (admin) e os familiares convidados (editores).
 ### v1
 - App web responsivo, pensado primeiro para o celular, em português.
 - Login com Google, aceitando só e-mails convidados. Papéis: admin e editor.
-- Cadastro, edição e consulta de: médicos, consultas, exames, prescrições (remédios), condições (diagnósticos e alergias), ocorrências e anexos.
+- Cadastro, edição e consulta de: médicos, consultas, exames, prescrições (remédios), condições (diagnósticos e alergias), ocorrências, pendências e anexos.
 - Linha do tempo única, com busca por texto e filtros por tipo e período.
 - Agenda "Próximos" e lembrete por e-mail um dia antes, para quem optar por recebê-lo.
 - Histórico preservado: nada é sobrescrito sem rastro.
@@ -62,7 +62,7 @@ Público: o responsável (admin) e os familiares convidados (editores).
 1. **Login**: botão "Entrar com Google". Um e-mail não convidado vê "Acesso restrito. Peça um convite ao administrador.".
 2. **Início**: próximos eventos (consultas e exames agendados) e as últimas entradas.
 3. **Linha do tempo**: tudo em ordem cronológica decrescente, com busca por texto, filtro por tipo (consulta, exame, prescrição, ocorrência, condição) e filtro por período.
-4. **Listas por entidade**: Consultas, Exames, Remédios, Médicos, Condições e Ocorrências.
+4. **Listas por entidade**: Consultas, Exames, Remédios, Médicos, Condições, Ocorrências e Pendências. As pendências abertas aparecem também no Início, entre "Próximos" e "Consultas", na consulta e na ficha do médico.
    - **Exames**: filtrar por categoria (ex.: "sangue") mostra o mais recente no topo, com a data em destaque.
    - **Remédios**: abas "Em uso" e "Histórico". Cada medicamento mostra a sequência de prescrições (dose, período, quem prescreveu, em qual consulta).
    - **Médicos**: o detalhe mostra as consultas, os exames pedidos e as prescrições daquele médico.
@@ -78,7 +78,7 @@ Novo, depois Consulta. O membro preenche data, médico (escolhe ou cria), motivo
 Remédio, depois "Alterar dose". O membro informa nova dose, data, consulta e médico de origem, e motivo. A prescrição anterior é encerrada (`fim` = data) e uma nova é criada com `substitui_id`.
 
 ### Fluxo: lembrete
-O cron diário (manhã) busca consultas e exames com status agendado para o dia seguinte e envia um e-mail para cada membro ativo com `recebe_lembretes = true`. Cada envio é registrado em `lembretes_enviados`, para não repetir.
+O cron diário (manhã) busca consultas e exames com status agendado, e pendências abertas com prazo, para o dia seguinte e envia um e-mail para cada membro ativo com `recebe_lembretes = true`. O lembrete de uma consulta lista as pendências abertas com o médico dela. Cada envio é registrado em `lembretes_enviados`, para não repetir.
 
 ### Fluxo: importação do acervo (local, Claude Code)
 1. O usuário coloca o material em `acervo/` (fora do controle de versão): zip do WhatsApp, áudios, fotos e exportação do Notion.
@@ -107,6 +107,7 @@ No Claude.ai, com o conector ativo, o admin faz uma pergunta livre. O Claude usa
 - **prescricoes**: `medicamento`, `principio_ativo`, `dose`, `posologia`, `inicio`, `fim`, `medico_id`, `consulta_id`, `motivo`, `substitui_id` (a prescrição anterior), `observacoes`. A prescrição "em uso" é a que tem `fim` nulo e não foi excluída.
 - **condicoes**: `tipo` (`diagnostico` | `alergia`), `nome`, `desde`, `status` (`ativa` | `resolvida`), `medico_id`, `observacoes`.
 - **ocorrencias**: `data`, `tipo` (internação, queda, sintoma, pronto-socorro, outro), `descricao`.
+- **pendencias**: `titulo`, `detalhes`, `prazo`, `status` (`aberta` | `resolvida`), `resolvida_em`, `medico_id`, `consulta_id`.
 - **anexos**: `entidade_tipo`, `entidade_id`, `storage_path`, `mime`, `nome_arquivo`, `data_documento`, `texto_extraido` (transcrição ou OCR).
 - **mensagens_importadas**: `data_hora`, `autor`, `texto`, `midia_ref`, `entidade_tipo`, `entidade_id` (vínculo opcional).
 - **historico_alteracoes**: `tabela`, `registro_id`, `antes jsonb`, `depois jsonb`, `por`, `em`. Preenchida por trigger em todo UPDATE ou DELETE.

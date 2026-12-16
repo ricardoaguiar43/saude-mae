@@ -283,6 +283,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pendencias": {
+                  Row: {
+                    "atualizado_em": string,"atualizado_por": string | null,"consulta_id": string | null,"criado_em": string,"criado_por": string | null,"detalhes": string | null,"excluido_em": string | null,"id": string,"medico_id": string | null,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"prazo": string | null,"resolvida_em": string | null,"status": Database["public"]['Enums']["status_pendencia"],"titulo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"consulta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"detalhes"?: string | null,"excluido_em"?: string | null,"id"?: string,"medico_id"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"prazo"?: string | null,"resolvida_em"?: string | null,"status"?: Database["public"]['Enums']["status_pendencia"],"titulo": string
+                  }
+                  Update: {
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"consulta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"detalhes"?: string | null,"excluido_em"?: string | null,"id"?: string,"medico_id"?: string | null,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"prazo"?: string | null,"resolvida_em"?: string | null,"status"?: Database["public"]['Enums']["status_pendencia"],"titulo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pendencias_atualizado_por_fkey"
+      columns: ["atualizado_por"]
+isOneToOne: false
+      referencedRelation: "membros"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pendencias_consulta_id_fkey"
+      columns: ["consulta_id"]
+isOneToOne: false
+      referencedRelation: "consultas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pendencias_criado_por_fkey"
+      columns: ["criado_por"]
+isOneToOne: false
+      referencedRelation: "membros"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pendencias_medico_id_fkey"
+      columns: ["medico_id"]
+isOneToOne: false
+      referencedRelation: "medicos"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"prescricoes": {
                   Row: {
                     "atualizado_em": string,"atualizado_por": string | null,"busca": unknown,"condicao": string | null,"consulta_id": string | null,"criado_em": string,"criado_por": string | null,"data_aproximada": boolean,"dose": string | null,"excluido_em": string | null,"fim": string | null,"id": string,"inicio": string | null,"medicamento": string,"medico_id": string | null,"motivo": string | null,"observacoes": string | null,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"posologia": string | null,"principio_ativo": string | null,"substitui_id": string | null
@@ -404,7 +442,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "modalidade_consulta": "presencial"|"tele","origem_registro": "app"|"importacao","papel_membro": "admin"|"editor","status_condicao": "ativa"|"resolvida","status_consulta": "agendada"|"realizada"|"cancelada","status_exame": "agendado"|"realizado"|"cancelado","tipo_condicao": "diagnostico"|"alergia","tipo_ocorrencia": "internacao"|"queda"|"sintoma"|"pronto_socorro"|"outro"
+            "modalidade_consulta": "presencial"|"tele","origem_registro": "app"|"importacao","papel_membro": "admin"|"editor","status_condicao": "ativa"|"resolvida","status_consulta": "agendada"|"realizada"|"cancelada","status_exame": "agendado"|"realizado"|"cancelado","status_pendencia": "aberta"|"resolvida","tipo_condicao": "diagnostico"|"alergia","tipo_ocorrencia": "internacao"|"queda"|"sintoma"|"pronto_socorro"|"outro"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -524,7 +562,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "modalidade_consulta": ["presencial", "tele"],"origem_registro": ["app", "importacao"],"papel_membro": ["admin", "editor"],"status_condicao": ["ativa", "resolvida"],"status_consulta": ["agendada", "realizada", "cancelada"],"status_exame": ["agendado", "realizado", "cancelado"],"tipo_condicao": ["diagnostico", "alergia"],"tipo_ocorrencia": ["internacao", "queda", "sintoma", "pronto_socorro", "outro"]
+            "modalidade_consulta": ["presencial", "tele"],"origem_registro": ["app", "importacao"],"papel_membro": ["admin", "editor"],"status_condicao": ["ativa", "resolvida"],"status_consulta": ["agendada", "realizada", "cancelada"],"status_exame": ["agendado", "realizado", "cancelado"],"status_pendencia": ["aberta", "resolvida"],"tipo_condicao": ["diagnostico", "alergia"],"tipo_ocorrencia": ["internacao", "queda", "sintoma", "pronto_socorro", "outro"]
           }
         }
 } as const

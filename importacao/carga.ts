@@ -10,7 +10,9 @@ import { LIMITE_ANEXO, caminhoAnexo } from "@/lib/anexos/caminho";
 import { DEFS, ENTIDADES, SCHEMAS, type NomeEntidade } from "@/lib/entidades";
 import { dataOpcional, textoOpcional } from "@/lib/entidades/zod";
 
-export type Tabela = NomeEntidade | "anexos";
+/** Pendências ficam fora dos lotes: a família as resolve no app, e a carga desfaria isso. */
+type NomeImportavel = Exclude<NomeEntidade, "pendencias">;
+export type Tabela = NomeImportavel | "anexos";
 export const ORDEM: Tabela[] = ["medicos", "consultas", "exames", "prescricoes", "condicoes", "ocorrencias", "anexos"];
 
 const PREFIXO: Record<Tabela, string> = {
@@ -32,7 +34,7 @@ const REFERENCIAS: Record<Tabela, Record<string, Tabela[]>> = {
   prescricoes: { medico_id: ["medicos"], consulta_id: ["consultas"], substitui_id: ["prescricoes"] },
   condicoes: { medico_id: ["medicos"] },
   ocorrencias: {},
-  anexos: { entidade: ENTIDADES },
+  anexos: { entidade: ENTIDADES.filter((e): e is NomeImportavel => e !== "pendencias") },
 };
 
 const CHAVE = /^[a-z]+:[a-z0-9][a-z0-9._-]*$/;
@@ -159,7 +161,7 @@ type Preparado = {
   arquivo?: { caminho: string; sha256: string; tamanho: number };
 };
 
-function camposPermitidos(t: NomeEntidade): Set<string> {
+function camposPermitidos(t: NomeImportavel): Set<string> {
   const refs = Object.keys(REFERENCIAS[t]);
   const nomes = DEFS[t].campos.map((c) => c.nome).filter((n) => !refs.includes(n));
   if (DEFS[t].temDataAproximada) nomes.push("data_aproximada");

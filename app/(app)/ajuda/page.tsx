@@ -36,13 +36,13 @@ const SECOES: Secao[] = [
       <>
         <p>Os sete botões no pé da tela levam às partes principais do app:</p>
         <Lista>
-          <li><B>Início</B>: o que está agendado e as consultas já feitas.</li>
+          <li><B>Início</B>: o que está agendado, o que falta resolver e as consultas já feitas.</li>
           <li><B>Médico</B>: a lista de médicos e o que cada um pediu ou receitou.</li>
           <li><B>Exame</B>: os exames, agendados e já feitos.</li>
-          <li><B>Novo</B> (o botão redondo do meio): registrar consulta, exame, remédio, ocorrência, condição ou médico.</li>
+          <li><B>Novo</B> (o botão redondo do meio): registrar consulta, exame, remédio, pendência, ocorrência, condição ou médico.</li>
           <li><B>Remédio</B>: os remédios em uso e o histórico.</li>
           <li><B>Buscar</B>: procurar qualquer coisa em todo o histórico.</li>
-          <li><B>Mais</B>: condições, ocorrências e as configurações.</li>
+          <li><B>Mais</B>: pendências, condições, ocorrências e as configurações.</li>
         </Lista>
         <p>
           Dentro de uma tela, o <B>Voltar</B> no alto, à esquerda, leva à tela anterior.
@@ -60,6 +60,9 @@ const SECOES: Secao[] = [
           consulta aparece ao lado dela o botão <B>Gravar</B> (veja <a href="#gravar" className="link">Gravar e fotografar</a>).
         </p>
         <p>
+          <B>Pendências</B> mostra o que falta resolver (veja <a href="#pendencias" className="link">Pendências</a>).
+        </p>
+        <p>
           <B>Consultas</B> lista as consultas já feitas, da mais recente para a mais antiga. Toque numa delas para ver tudo o
           que foi registrado.
         </p>
@@ -73,6 +76,33 @@ const SECOES: Secao[] = [
           Toque em <B>Aplicar</B>. Enquanto o filtro estiver ligado, o botão mostra <B>Filtro (ativo)</B>; para ver tudo de
           novo, toque em <B>Limpar</B>.
         </p>
+      </>
+    ),
+  },
+  {
+    id: "pendencias",
+    titulo: "Pendências",
+    conteudo: (
+      <>
+        <p>
+          O que a família ainda precisa fazer: uma pergunta para um médico, uma consulta a marcar, algo a comprar ou enviar.
+        </p>
+        <Lista>
+          <li>Para anotar depressa, escreva em <B>Nova pendência…</B>, no Início, e toque em <B>Adicionar</B>.</li>
+          <li>
+            Toque na pendência e em <B>Editar</B> para escolher o <B>Médico</B>, pôr um <B>Prazo</B> e escrever os <B>Detalhes</B>.
+          </li>
+          <li>Quando resolver, toque no <B>círculo</B> ao lado dela. Se foi engano, abra <B>Ver todas</B> e toque no círculo de novo.</li>
+          <li>As com prazo vêm primeiro; as vencidas aparecem em vermelho.</li>
+          <li>
+            Na consulta aparecem as pendências daquele médico: vale olhar antes de sair de casa. <B>Adicionar pendência</B>,
+            ali mesmo, já liga a pendência à consulta.
+          </li>
+          <li>
+            Quem ligou os lembretes recebe um e-mail na véspera do prazo, e o lembrete de uma consulta lista as pendências
+            com o médico dela.
+          </li>
+        </Lista>
       </>
     ),
   },
@@ -267,10 +297,10 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <Lista>
-          <li>As listas de <B>Condições</B> e <B>Ocorrências</B>.</li>
+          <li>As listas de <B>Pendências</B>, <B>Condições</B> e <B>Ocorrências</B>.</li>
           <li>
-            <B>Preferências</B>: ligue <B>Receber lembretes por e-mail</B> para ganhar um aviso na véspera de consultas e
-            exames agendados.
+            <B>Preferências</B>: ligue <B>Receber lembretes por e-mail</B> para ganhar um aviso na véspera de consultas,
+            exames agendados e prazos de pendências.
           </li>
           <li>
             <B>Família</B> (só para o administrador): convidar alguém pelo e-mail Google, escolher se é editor (lê e

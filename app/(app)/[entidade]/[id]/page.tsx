@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { Anexos } from "@/components/Anexos";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
+import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { BotaoFavorito } from "@/components/BotaoFavorito";
 import { Cabecalho } from "@/components/Cabecalho";
 import { DetalheCampos } from "@/components/DetalheCampos";
@@ -10,13 +11,16 @@ import { DuranteConsulta } from "@/components/DuranteConsulta";
 import { HistoricoAlteracoes } from "@/components/HistoricoAlteracoes";
 import { ListaItens } from "@/components/ItemRegistro";
 import { ListaConsultas } from "@/components/ListaConsultas";
+import { ListaPendencias } from "@/components/ListaPendencias";
 import { ListaRegistros } from "@/components/ListaRegistros";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { obterMembro } from "@/lib/auth/sessao";
 import { DEFS, ehEntidade } from "@/lib/entidades";
-import { excluirEntidade, restaurarEntidade } from "@/lib/entidades/acoes";
-import { consultasParaDetalhe, itemDaLista, linhaDaLista, mapaMedicos, obter, type Registro } from "@/lib/entidades/dados";
-import { dataLocal, formatarDataHora, hojeLocal } from "@/lib/formato";
+import { alternarPendencia, excluirEntidade, restaurarEntidade } from "@/lib/entidades/acoes";
+import {
+  consultasParaDetalhe, itemDaLista, linhaDaLista, listarPendencias, mapaMedicos, obter, type Registro,
+} from "@/lib/entidades/dados";
+import { dataLocal, formatarData, formatarDataHora, hojeLocal } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export default async function DetalhePage({ params, searchParams }: PageProps<"/[entidade]/[id]">) {
@@ -34,7 +38,8 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
   // Data do próprio registro: resolve o ano de menções como "consulta de 29/07".
   const dataRef =
     ((registro.data ?? registro.inicio ?? registro.desde) as string | null | undefined)?.slice(0, 10) ??
-    (registro.data_hora ? dataLocal(registro.data_hora as string) : null);
+    (registro.data_hora ? dataLocal(registro.data_hora as string) : null) ??
+    (entidade === "pendencias" ? dataLocal(registro.criado_em as string) : null);
 
   const titulo = linhaDaLista(entidade, registro, medicos).titulo;
   const excluido = !!registro.excluido_em;
@@ -84,15 +89,50 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
     durante && (gravar === "1" || (registro.status === "agendada" && dataLocal(registro.data_hora as string) === hojeLocal()));
   const blocoDurante = durante && <DuranteConsulta consultaId={id} titulo={titulo} destaque={duranteNoTopo} />;
 
+  // Pendências abertas na consulta (as dela e as do médico) e na ficha do médico. Na consulta agendada ou de hoje,
+  // vão para o alto: é o que há para perguntar.
+  const medicoDaPendencia = entidade === "medicos" ? id : ((registro.medico_id as string | null) ?? null);
+  const pendencias =
+    (entidade === "consultas" || entidade === "medicos") && !excluido
+      ? await listarPendencias({
+          status: "aberta",
+          medicoId: medicoDaPendencia,
+          consultaId: entidade === "consultas" ? id : null,
+        })
+      : null;
+  const pendenciasNoTopo = entidade === "consultas" && (duranteNoTopo || registro.status === "agendada");
+  const prefill = new URLSearchParams({
+    ...(entidade === "consultas" && { consulta_id: id }),
+    ...(medicoDaPendencia && { medico_id: medicoDaPendencia }),
+  });
+  const blocoPendencias = pendencias && (
+    <section aria-label="Pendências" className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Pendências</h2>
+        <Link href={`/pendencias/novo?${prefill}`} className={buttonVariants({ variant: "outline", className: "h-10" })}>
+          Adicionar pendência
+        </Link>
+      </div>
+      <ListaPendencias pendencias={pendencias} vazio="Nenhuma pendência aberta." />
+    </section>
+  );
+
   return (
     <>
       <Cabecalho
         titulo={titulo}
         voltar={`/${entidade}`}
-        subtitulo={def.singular}
+        subtitulo={
+          registro.resolvida_em ? `${def.singular} resolvida em ${formatarData(registro.resolvida_em as string)}` : def.singular
+        }
         acoes={
           !excluido && (
             <>
+              {entidade === "pendencias" && (
+                <form action={alternarPendencia.bind(null, id, registro.status === "aberta")}>
+                  <BotaoEnviar className="h-10">{registro.status === "aberta" ? "Resolver" : "Reabrir"}</BotaoEnviar>
+                </form>
+              )}
               {(entidade === "consultas" || entidade === "medicos") && (
                 <BotaoFavorito entidade={entidade} id={id} favorito={registro.favorito === true} />
               )}
@@ -121,6 +161,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
         )}
 
         {duranteNoTopo && blocoDurante}
+        {pendenciasNoTopo && blocoPendencias}
 
         <DetalheCampos campos={def.campos} registro={registro} medicos={medicos} consultas={consultas.rotulos} consultasDia={consultas.dias} dataRef={dataRef} />
 
@@ -141,6 +182,8 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
             <ListaItens itens={examesDaConsulta.map((e) => itemDaLista("exames", e, new Map()))} vazio="" testId="exames-da-consulta" />
           </section>
         )}
+
+        {entidade === "consultas" && !pendenciasNoTopo && blocoPendencias}
 
         {cadeia && (cadeia.anterior || cadeia.seguinte || (!registro.fim && !excluido)) && (
           <section className="space-y-2 rounded-xl border bg-background p-4 text-sm">
@@ -170,6 +213,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
 
         {doMedico && (
           <>
+            {blocoPendencias}
             <section aria-label="Consultas" className="space-y-3">
               <h2 className="text-lg font-semibold">Consultas</h2>
               <ListaConsultas consultas={doMedico.consultas} vazio="Nenhum registro em consultas." />

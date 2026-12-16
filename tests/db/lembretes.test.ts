@@ -96,6 +96,48 @@ describe("critério 8 — lembretes", () => {
     expect(de3.enviados.filter((e) => e.assunto.includes(m2))).toHaveLength(0);
   });
 
+  it("pendência aberta que vence amanhã gera um aviso por optante, uma vez; a resolvida não", async () => {
+    const m4 = `LEMB-${sufixo()}`;
+    const { error } = await svc.from("pendencias").insert([
+      { titulo: `${m4} aberta`, prazo: amanha, status: "aberta" },
+      { titulo: `${m4} resolvida`, prazo: amanha, status: "resolvida" },
+      { titulo: `${m4} mais tarde`, prazo: somarDias(amanha, 3), status: "aberta" },
+    ]);
+    expect(error).toBeNull();
+    const membros = await optantes();
+
+    const fake = new EnviadorFake();
+    await chamar(fake);
+    const meus = fake.enviados.filter((e) => e.assunto.includes(m4));
+    expect(meus.map((e) => e.para).sort()).toEqual(membros);
+    expect(meus.every((e) => e.assunto.includes(`Pendência: ${m4} aberta`) && e.assunto.includes("prazo "))).toBe(true);
+
+    const outra = new EnviadorFake();
+    await chamar(outra);
+    expect(outra.enviados.filter((e) => e.assunto.includes(m4))).toHaveLength(0);
+  });
+
+  it("o lembrete da consulta lista as pendências abertas com o médico dela", async () => {
+    const m5 = `LEMB-${sufixo()}`;
+    const { data: medico } = await svc.from("medicos").insert({ nome: `${m5} médico` }).select("id").single();
+    await svc.from("consultas").insert({
+      data_hora: isoDeHorarioSP(`${amanha}T17:00`), status: "agendada", motivo: `${m5} consulta`, medico_id: medico!.id,
+    });
+    const { error } = await svc.from("pendencias").insert([
+      { titulo: `${m5} perguntar`, medico_id: medico!.id, status: "aberta" },
+      { titulo: `${m5} já resolvida`, medico_id: medico!.id, status: "resolvida" },
+      { titulo: `${m5} sem médico`, medico_id: null, status: "aberta" },
+    ]);
+    expect(error).toBeNull();
+
+    const fake = new EnviadorFake();
+    await chamar(fake);
+    const texto = fake.enviados.find((e) => e.texto.includes(`${m5} consulta`))!.texto;
+    expect(texto).toContain(`- ${m5} perguntar`);
+    expect(texto).not.toContain(`${m5} já resolvida`);
+    expect(texto).not.toContain(`${m5} sem médico`);
+  });
+
   it("no dia do evento, ainda futuro, só tenta de novo quem falhou", async () => {
     const m3 = `LEMB-${sufixo()}`;
     const dia = somarDias(dataLocal(new Date()), 5);

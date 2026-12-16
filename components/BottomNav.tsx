@@ -12,7 +12,7 @@ const ITENS: { href: string; rotulo: string; icone: typeof Home; destaque?: bool
   { href: "/novo", rotulo: "Novo", icone: Plus, destaque: true },
   { href: "/remedios", rotulo: "Remédio", icone: Pill, tambem: ["/prescricoes"] },
   { href: "/linha-do-tempo", rotulo: "Buscar", icone: Search },
-  { href: "/mais", rotulo: "Mais", icone: Menu, tambem: ["/condicoes", "/ocorrencias", "/familia", "/preferencias", "/ajuda"] },
+  { href: "/mais", rotulo: "Mais", icone: Menu, tambem: ["/pendencias", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/ajuda"] },
 ];
 
 export function BottomNav() {

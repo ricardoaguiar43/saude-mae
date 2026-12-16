@@ -27,9 +27,9 @@ export type Campo = {
   ajuda?: string;
 };
 
-export type NomeEntidade = "medicos" | "consultas" | "exames" | "prescricoes" | "condicoes" | "ocorrencias";
+export type NomeEntidade = "medicos" | "consultas" | "exames" | "prescricoes" | "condicoes" | "ocorrencias" | "pendencias";
 
-export const ENTIDADES: NomeEntidade[] = ["medicos", "consultas", "exames", "prescricoes", "condicoes", "ocorrencias"];
+export const ENTIDADES: NomeEntidade[] = ["medicos", "consultas", "exames", "prescricoes", "condicoes", "ocorrencias", "pendencias"];
 
 export function ehEntidade(x: string): x is NomeEntidade {
   return (ENTIDADES as string[]).includes(x);
@@ -42,7 +42,7 @@ export type DefEntidade = {
   /** Artigo para "Nova consulta" / "Novo exame". */
   novo: string;
   /** Tipo usado na linha do tempo e na busca. */
-  tipo: "medico" | "consulta" | "exame" | "prescricao" | "condicao" | "ocorrencia";
+  tipo: "medico" | "consulta" | "exame" | "prescricao" | "condicao" | "ocorrencia" | "pendencia";
   temDataAproximada: boolean;
   campos: Campo[];
 };

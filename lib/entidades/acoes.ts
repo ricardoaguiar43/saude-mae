@@ -6,6 +6,7 @@ import { exigirAdmin, obterMembro } from "@/lib/auth/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { dataLocal } from "@/lib/formato";
 import { SCHEMAS, ehEntidade } from "./index";
+import { TITULO_PENDENCIA } from "./pendencias";
 import { textoObrigatorio, textoOpcional } from "./zod";
 
 // As actions devolvem o destino e o cliente navega: evita o redirect() dentro da action,
@@ -124,6 +125,26 @@ export async function alternarFavorito(entidade: "consultas" | "medicos", id: st
   if (entidade !== "consultas" && entidade !== "medicos") throw new Error("Entidade inválida.");
   const supabase = await criarClienteServidor();
   const { error } = await supabase.from(entidade).update({ favorito }).eq("id", id);
+  if (error) throw error;
+  revalidatePath("/", "layout");
+}
+
+/** Pendência só com o texto, adicionada direto da lista; o resto se completa editando. */
+export async function criarPendenciaRapida(formData: FormData) {
+  await obterMembro();
+  const titulo = textoObrigatorio("Escreva o que há a resolver.", TITULO_PENDENCIA).safeParse(formData.get("titulo"));
+  if (!titulo.success) return; // campo só com espaços: nada a gravar
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("pendencias").insert({ titulo: titulo.data });
+  if (error) throw error;
+  revalidatePath("/", "layout");
+}
+
+export async function alternarPendencia(id: string, resolver: boolean) {
+  await obterMembro();
+  validarAlvo("pendencias", id);
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("pendencias").update({ status: resolver ? "resolvida" : "aberta" }).eq("id", id);
   if (error) throw error;
   revalidatePath("/", "layout");
 }

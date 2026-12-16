@@ -25,6 +25,7 @@ const ORDEM: Record<NomeEntidade, { coluna: string; asc?: boolean }> = {
   prescricoes: { coluna: "inicio" },
   condicoes: { coluna: "desde" },
   ocorrencias: { coluna: "data" },
+  pendencias: { coluna: "prazo", asc: true },
 };
 
 export function rotuloDe(opcoes: Opcao[], valor: unknown): string {
@@ -88,6 +89,14 @@ export function linhaDaLista(entidade: NomeEntidade, r: Registro, medicos: Map<s
         titulo: rotuloDe(OPCOES_OCORRENCIA, r.tipo),
         subtitulo: r.descricao as string,
         data: formatarData(r.data as string, r.data_aproximada as boolean),
+      };
+    case "pendencias":
+      return {
+        id: r.id,
+        titulo: r.titulo as string,
+        subtitulo: med("medico_id"),
+        data: r.prazo ? formatarData(r.prazo as string) : undefined,
+        selo: r.status === "resolvida" ? "resolvida" : undefined,
       };
   }
 }
@@ -267,4 +276,43 @@ export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, str
     ),
     dias: data.map((c) => ({ id: c.id, data: dataLocal(c.data_hora) })),
   };
+}
+
+export type Pendencia = {
+  id: string;
+  titulo: string;
+  status: "aberta" | "resolvida";
+  prazo: string | null;
+  resolvida_em: string | null;
+  medico: string | null;
+};
+
+/**
+ * Abertas: prazo mais próximo primeiro (as vencidas ficam no topo), depois as sem prazo, da mais nova à mais antiga.
+ * Resolvidas: da última resolvida à primeira. Com médico e consulta, vale um ou outro.
+ */
+export async function listarPendencias(filtro: {
+  status: "aberta" | "resolvida";
+  medicoId?: string | null;
+  consultaId?: string | null;
+}): Promise<Pendencia[]> {
+  const supabase = await criarClienteServidor();
+  let consulta = supabase
+    .from("pendencias")
+    .select("id, titulo, status, prazo, resolvida_em, medico_id")
+    .eq("status", filtro.status)
+    .is("excluido_em", null);
+  const de = [
+    filtro.medicoId && `medico_id.eq.${filtro.medicoId}`,
+    filtro.consultaId && `consulta_id.eq.${filtro.consultaId}`,
+  ].filter(Boolean);
+  if (de.length) consulta = consulta.or(de.join(","));
+  consulta =
+    filtro.status === "aberta"
+      ? consulta.order("prazo", { ascending: true, nullsFirst: false }).order("criado_em", { ascending: false })
+      : consulta.order("resolvida_em", { ascending: false }).order("atualizado_em", { ascending: false });
+  const { data, error } = await consulta.limit(200);
+  if (error) throw error;
+  const medicos = await mapaMedicos(data.map((p) => p.medico_id));
+  return data.map(({ medico_id, ...p }) => ({ ...p, medico: medico_id ? (medicos.get(medico_id) ?? null) : null }));
 }

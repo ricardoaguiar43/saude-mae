@@ -271,8 +271,15 @@ Pedido do usuário: atualizar a base sem separar as novidades à mão. Agora, `/
 - **Primeiro uso (16/12):** export do grupo de 16/12 mesclado a partir de 15/12 00:13 (10 mensagens novas, zip apagado) e carregado no lote-021 (consulta de oncologia de 16/12, com gravação, transcrição, cartão de retorno e pedido de exames), no local e na nuvem.
 - **Desvio:** primeiro tentei ler as novidades pelo WhatsApp Web, automatizado e só leitura. O usuário desistiu dessa via. Ela era frágil: o histórico vinha aos poucos do celular, e a página só preenche as mensagens que estão na tela. Também envolvia automação no WhatsApp. O código foi removido.
 
-## Ideias para discutir depois
-- **Pendências** (pedido do usuário, 2026-12-11): o app não tem onde registrar pendências ("esclarecer X com a médica", "enviar Y"). Por ora, elas entram como tópico "PENDÊNCIAS COM A DRA. ..." nas condutas da consulta. A discutir: uma entidade ou tela de pendências, com médico, consulta de origem, situação (aberta/resolvida) e, talvez, aviso pelo lembrete diário, para ver numa lista só o que falta resolver com cada médico.
+## Pendências (2026-12-16)
+Pedido do usuário (2026-12-11): ter onde registrar o que falta resolver, em vez de tópicos nas condutas.
+- **Decisões:** uma lista só, com médico opcional; no Início, entre "Próximos" e "Consultas"; com prazo e aviso por e-mail.
+- **Banco:** migração `20261216000100_pendencias.sql`. Um trigger preenche `resolvida_em`.
+- **App:** entidade no CRUD genérico, mais `components/ListaPendencias.tsx` (resolver e reabrir) no Início, em `/pendencias`, na consulta e no médico. No Início dá para adicionar só com o texto; aparecem até 5.
+- **Ordem:** prazo mais próximo primeiro; sem prazo, da mais nova para a mais antiga (a recém-adicionada não fica escondida).
+- **E-mail:** véspera do prazo, e a lista no lembrete da consulta com o médico. Mudar o prazo depois do aviso não gera outro.
+- **Fora da importação:** pendências não entram nos lotes, porque a carga desfaria o que a família resolveu.
+- **Fora do escopo:** responsável por pendência, busca, linha do tempo e recorrência.
 
 ## Verificação geral
 - A cada fase: `npm run lint`, `npm run build`, `npm test` e `npm run test:e2e` contra o Supabase local (`npm run db:reset` recria o banco com o seed).

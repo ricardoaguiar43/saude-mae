@@ -62,8 +62,9 @@ O resumo diz o que foi falado; as condutas dizem o que fazer a partir dali. Mesm
 - Cada remédio com nome, dose, horário e duração; dizer se começa, muda ou para.
 - Cada exame pedido pelo nome, com o preparo e o prazo, se foram ditos.
 - Uma orientação pode aparecer no resumo (com a explicação) e nas condutas (só a ação).
-- O app não tem tarefas: o que a família precisa resolver com um médico vai num tópico das condutas, como
-  `PENDÊNCIAS COM A MÉDICA:`.
+- O que a família ainda precisa resolver (perguntar a um médico, marcar, comprar, enviar) **não** vira tópico nas
+  condutas: é uma pendência do app, ligada à consulta e ao médico. Proponha-as junto com o resumo, para o usuário
+  aprovar; como gravar está em `importacao/trabalho/ROTINA.md`.
 
 ## 5. Outros campos
 
