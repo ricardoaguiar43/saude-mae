@@ -27,7 +27,7 @@ test("consulta favorita: destaque na lista e filtro 'Mostrar apenas favoritos'",
   try {
     await definir(page, CONSULTA_PRESSAO, true);
 
-    await page.goto("/inicio");
+    await page.goto("/consultas");
     const consultas = page.getByTestId("consultas");
     const favorita = consultas.locator("[data-favorito]");
     await expect(favorita).toHaveCount(1);
@@ -46,7 +46,7 @@ test("consulta favorita: destaque na lista e filtro 'Mostrar apenas favoritos'",
   }
 });
 
-test("médico favorito vem primeiro na lista e no filtro do Início", async ({ page }) => {
+test("médico favorito vem primeiro na lista e no filtro das consultas", async ({ page }) => {
   await entrarComo(page, "editor", "/medicos");
   // outros testes cadastram médicos: confere só a ordem relativa dos três do seed
   const SEED = new Set(["Dra. Helena Prado", "Dr. Marcos Lima", "Dra. Sofia Reis"]);
@@ -60,11 +60,11 @@ test("médico favorito vem primeiro na lista e no filtro do Início", async ({ p
     await page.goto("/medicos");
     expect(await nomes()).toEqual(["Dr. Marcos Lima", "Dra. Sofia Reis", "Dra. Helena Prado"]);
 
-    // o filtro do Início só lista médicos com consulta realizada (Helena e Marcos)
-    await page.goto("/inicio");
+    // o filtro lista os médicos com consulta, realizada ou agendada
+    await page.goto("/consultas");
     await page.getByText("Filtro", { exact: true }).click();
     const opcoes = await page.getByLabel("Médico").locator("option").allTextContents();
-    expect(opcoes.map((o) => o.split(" — ")[0]).filter((n) => SEED.has(n))).toEqual(["Dr. Marcos Lima", "Dra. Helena Prado"]);
+    expect(opcoes.map((o) => o.split(" — ")[0]).filter((n) => SEED.has(n))).toEqual(["Dr. Marcos Lima", "Dra. Sofia Reis", "Dra. Helena Prado"]);
   } finally {
     await definir(page, SOFIA, false);
     await definir(page, MARCOS, false);

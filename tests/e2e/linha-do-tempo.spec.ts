@@ -69,51 +69,48 @@ test("filtros por tipo e período, e paginação por cursor", async ({ page }) =
   for (const t of tipos) expect(t).toMatch(/^Exame/);
 });
 
-test("Início mostra os próximos agendados e as consultas", async ({ page }) => {
+test("Início mostra os próximos, a última consulta e os atalhos", async ({ page }) => {
   await entrarComo(page, "editor", "/inicio");
   const proximos = page.getByTestId("proximos");
   // seed: exame TSH (hoje+3) antes da consulta da tireoide (hoje+7)
   await expect(proximos.getByRole("listitem").first()).toContainText("TSH e T4 livre");
   await expect(proximos).toContainText("Avaliação da tireoide");
   await expect(proximos).toContainText("Dra. Sofia Reis");
-  // consultas realizadas: médico em destaque, data sem hora
-  const consultas = page.getByTestId("consultas");
-  await expect(consultas.getByRole("listitem").first()).toBeVisible();
-  await expect(consultas).toContainText("Retorno da pressão");
-  await expect(consultas.getByTestId("data").first()).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+  // só a última consulta realizada: médico em destaque, data sem hora
+  const ultima = page.getByTestId("ultima-consulta");
+  await expect(ultima.getByRole("listitem")).toHaveCount(1);
+  await expect(ultima.getByTestId("data")).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+  await expect(page.getByRole("navigation", { name: "Seções" }).getByRole("link")).toHaveText([
+    "Consultas", "Exames", "Remédios", "Médicos", "Ocorrências", "Condições", "Pendências",
+  ]);
+  await page.getByRole("region", { name: "Última consulta" }).getByRole("link", { name: "Ver todas" }).click();
+  await expect(page).toHaveURL(/\/consultas$/);
+  await expect(page.getByTestId("consultas")).toContainText("Retorno da pressão");
 
-  // barra: Início, Médico, Exame, Novo, Remédio, Buscar, Mais
-  await expect(nav(page).getByRole("link")).toHaveText(["Início", "Médico", "Exame", "Novo", "Remédio", "Buscar", "Mais"]);
+  // barra: Início, Consulta, Exame, Novo, Remédio, Buscar, Mais
+  await expect(nav(page).getByRole("link")).toHaveText(["Início", "Consulta", "Exame", "Novo", "Remédio", "Buscar", "Mais"]);
   await nav(page).getByRole("link", { name: "Buscar" }).click();
   await expect(page).toHaveURL(/\/linha-do-tempo$/);
   await expect(page.getByRole("heading", { name: "Pesquisa" })).toBeVisible();
 });
 
-test("filtro das consultas do Início: texto, especialidade e médico", async ({ page }) => {
-  await entrarComo(page, "editor", "/inicio");
+test("filtro das consultas: texto, especialidade e médico", async ({ page }) => {
+  await entrarComo(page, "editor", "/consultas");
   const consultas = page.getByTestId("consultas");
   await page.getByText("Filtro", { exact: true }).click();
   const form = page.getByRole("search", { name: "Filtrar consultas" });
 
   // texto: busca só nas consultas, sem acento
   await form.getByLabel("Buscar nas consultas").fill("pressao");
-  // tela baixa, para que chegar em "Consultas" exija rolar a página
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
   await form.getByRole("button", { name: "Aplicar" }).click();
-  await expect(page).toHaveURL(/q=pressao.*#consultas$/);
-  // a página abre no título "Consultas", logo abaixo da barra fixa do topo (sem ficar coberto por ela)
-  const titulo = page.getByRole("heading", { name: "Consultas" });
-  await expect(titulo).toBeInViewport();
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  const barra = (await page.locator("header").first().boundingBox())!;
-  expect((await titulo.boundingBox())!.y).toBeGreaterThanOrEqual(barra.y + barra.height);
+  await expect(page).toHaveURL(/q=pressao/);
   await expect(page.getByText("Filtro (ativo)")).toBeVisible();
   await expect(consultas).toContainText("Pressão alta");
   await expect(consultas).toContainText("Retorno da pressão");
   await expect(consultas).not.toContainText("Revisão geral");
 
   // médico: só as consultas dele
-  await page.goto("/inicio");
+  await page.goto("/consultas");
   await page.getByText("Filtro", { exact: true }).click();
   await form.getByLabel("Médico").selectOption({ label: "Dra. Helena Prado — Cardiologia" });
   await form.getByRole("button", { name: "Aplicar" }).click();
@@ -121,5 +118,5 @@ test("filtro das consultas do Início: texto, especialidade e médico", async ({
   await expect(consultas).not.toContainText("Revisão geral");
 
   await page.getByRole("link", { name: "Limpar" }).click();
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/consultas$/);
 });

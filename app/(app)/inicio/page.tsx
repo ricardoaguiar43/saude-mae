@@ -1,37 +1,25 @@
 import Link from "next/link";
-import { CalendarCheck, FlaskConical, Mic, SlidersHorizontal } from "lucide-react";
+import { CalendarCheck, FlaskConical, Mic } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
-import { ListaConsultas, type TrechoBusca } from "@/components/ListaConsultas";
+import { ListaConsultas } from "@/components/ListaConsultas";
 import { ListaPendencias } from "@/components/ListaPendencias";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Grupo, SECOES } from "@/components/Secoes";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { obterMembro } from "@/lib/auth/sessao";
 import { criarPendenciaRapida } from "@/lib/entidades/acoes";
-import { dadosMedicos, listarConsultas, listarPendencias, mapaMedicos } from "@/lib/entidades/dados";
-import { compararMedicos } from "@/lib/entidades/ordem-medicos";
+import { listarConsultas, listarPendencias, mapaMedicos } from "@/lib/entidades/dados";
 import { TITULO_PENDENCIA } from "@/lib/entidades/pendencias";
-import { buscarTexto } from "@/lib/entidades/linha-do-tempo";
 import { dataLocal, formatarData, formatarDataHora, hojeLocal, inicioDoDiaSP } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 type Proximo = { tipo: "consulta" | "exame"; id: string; quando: string; ordem: string; titulo: string; detalhe: string | null };
 
-const UUID = /^[0-9a-f-]{36}$/i;
-const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const SELECT = "h-11 w-full rounded-lg border bg-background px-3 text-sm";
-/** Pendências no Início; as demais ficam em /pendencias, para as consultas não irem parar longe. */
+/** Pendências no Início; as demais ficam em /pendencias, para o resto da tela não ir parar longe. */
 const PENDENCIAS_NO_INICIO = 5;
 
-export default async function InicioPage({ searchParams }: PageProps<"/inicio">) {
-  const sp = await searchParams;
-  const q = um(sp.q)?.trim().slice(0, 200) || null;
-  const especialidade = um(sp.especialidade)?.trim() || null;
-  const medicoId = um(sp.medico);
-  const medico = medicoId && UUID.test(medicoId) ? medicoId : null;
-  const favoritas = um(sp.favoritas) === "1";
-  const filtroAtivo = !!(q || especialidade || medico || favoritas);
-
+export default async function InicioPage() {
   const membro = await obterMembro();
   const supabase = await criarClienteServidor();
   const hoje = hojeLocal();
@@ -57,26 +45,7 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
     listarPendencias({ status: "aberta" }),
   ]);
   for (const r of [consultas, exames]) if (r.error) throw r.error;
-  const realizadas = todas.filter((c) => c.status !== "agendada");
-
-  // Filtro das consultas: texto (busca só em consultas, inclusive nos anexos delas), especialidade e médico.
-  const medicosConsultas = await dadosMedicos(realizadas.map((c) => c.medico_id));
-  const opcoesMedicos = [...medicosConsultas].sort((a, b) => compararMedicos(a[1], b[1]));
-  const especialidades = [...new Set(opcoesMedicos.map(([, m]) => m.especialidade).filter((e): e is string => !!e))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
-  let trechos: Map<string, TrechoBusca> | undefined;
-  if (q) {
-    const achados = await buscarTexto({ tipos: ["consulta"], de: null, ate: null, q });
-    trechos = new Map(achados.map((a) => [a.id, { trecho: a.trecho ?? null, via: a.via ?? null }]));
-  }
-  const filtradas = realizadas.filter(
-    (c) =>
-      (!favoritas || c.favorito === true) &&
-      (!medico || c.medico_id === medico) &&
-      (!especialidade || medicosConsultas.get(c.medico_id as string)?.especialidade === especialidade) &&
-      (!trechos || trechos.has(c.id)),
-  );
+  const ultima = todas.find((c) => c.status === "realizada"); // vêm da mais recente para a mais antiga
 
   const medicos = await mapaMedicos(consultas.data!.map((c) => c.medico_id));
   const proximos: Proximo[] = [
@@ -96,7 +65,7 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
       <Cabecalho titulo="Início" subtitulo={`Olá, ${membro.nome ?? membro.email}.`} />
       <div className="space-y-6">
         <section aria-labelledby="proximos" className="space-y-2">
-          <h2 id="proximos" className="text-lg font-semibold">Próximos</h2>
+          <h2 id="proximos" className="text-lg font-semibold">Próximos (consultas e exames)</h2>
           {proximos.length === 0 ? (
             <p className="rounded-xl border border-dashed bg-background p-5 text-sm text-muted-foreground">Nenhuma consulta ou exame agendado.</p>
           ) : (
@@ -129,6 +98,14 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
           )}
         </section>
 
+        <section aria-labelledby="ultima" className="space-y-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="ultima" className="text-lg font-semibold">Última consulta</h2>
+            <Link href="/consultas" className="link text-sm">Ver todas</Link>
+          </div>
+          <ListaConsultas consultas={ultima ? [ultima] : []} vazio="Nenhuma consulta registrada." testId="ultima-consulta" />
+        </section>
+
         <section aria-labelledby="pendencias" className="space-y-2">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="pendencias" className="text-lg font-semibold">
@@ -156,63 +133,9 @@ export default async function InicioPage({ searchParams }: PageProps<"/inicio">)
           )}
         </section>
 
-        <section aria-labelledby="consultas" className="relative space-y-2">
-          {/* scroll-mt: o filtro volta para cá (#consultas) sem a barra fixa do topo cobrir o título */}
-          <h2 id="consultas" className="scroll-mt-18 text-lg font-semibold md:scroll-mt-30">Consultas</h2>
-          <details open={filtroAtivo} className="group">
-            {/* o resumo fica à direita do título; o formulário abre abaixo dele */}
-            <summary className="absolute top-0 right-0 flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted [&::-webkit-details-marker]:hidden">
-              <SlidersHorizontal className="size-4" aria-hidden />
-              Filtro{filtroAtivo ? " (ativo)" : ""}
-            </summary>
-            <form action="/inicio#consultas" method="get" role="search" aria-label="Filtrar consultas" className="mb-2 space-y-3 rounded-xl border bg-background p-4">
-              <label className="block space-y-1 text-sm">
-                <span className="text-muted-foreground">Buscar nas consultas</span>
-                <Input name="q" type="search" defaultValue={q ?? ""} placeholder="Ex.: tosse, pressão, gelo" className="h-11" />
-              </label>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block space-y-1 text-sm">
-                  <span className="text-muted-foreground">Especialidade</span>
-                  <select name="especialidade" defaultValue={especialidade ?? ""} className={SELECT}>
-                    <option value="">Todas</option>
-                    {especialidades.map((e) => (
-                      <option key={e} value={e}>{e}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block space-y-1 text-sm">
-                  <span className="text-muted-foreground">Médico</span>
-                  <select name="medico" defaultValue={medico ?? ""} className={SELECT}>
-                    <option value="">Todos</option>
-                    {opcoesMedicos.map(([id, m]) => (
-                      <option key={id} value={id}>{m.especialidade ? `${m.nome} — ${m.especialidade}` : m.nome}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="favoritas" value="1" defaultChecked={favoritas} className="size-4 accent-primary" />
-                Mostrar apenas favoritos
-              </label>
-              <div className="flex gap-2">
-                <Button type="submit" className="h-10">Aplicar</Button>
-                <Link href="/inicio" className={buttonVariants({ variant: "ghost", className: "h-10" })}>Limpar</Link>
-              </div>
-            </form>
-          </details>
-          {filtroAtivo && (
-            <p className="text-sm text-muted-foreground" role="status">
-              {filtradas.length === 1 ? "1 consulta" : `${filtradas.length} consultas`}
-            </p>
-          )}
-          <ListaConsultas
-            consultas={filtradas}
-            medicos={medicosConsultas}
-            trechos={trechos}
-            vazio={filtroAtivo ? "Nenhuma consulta neste filtro." : "Nenhuma consulta registrada."}
-            testId="consultas"
-          />
-        </section>
+        <nav aria-label="Seções">
+          <Grupo itens={SECOES} />
+        </nav>
       </div>
     </>
   );

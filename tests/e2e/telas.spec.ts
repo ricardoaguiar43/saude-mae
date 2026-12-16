@@ -129,10 +129,13 @@ test("consulta mostra os exames pedidos nela, e o exame leva de volta à consult
   await expect(page).toHaveURL(/\/consultas\/00000000-0000-4000-8000-0000000000d1$/);
 });
 
-test("Exame e Remédio na barra; Mais só com condições e ocorrências, no formato da linha do tempo", async ({ page }) => {
+test("Mais com todas as seções; Exame e Remédio na barra", async ({ page }) => {
   await entrarComo(page, "editor", "/mais");
-  const listas = page.getByRole("main").getByRole("link");
-  await expect(listas.filter({ hasText: /^(Consultas|Exames|Remédios)$/ })).toHaveCount(0);
+  const links = page.getByRole("main").getByRole("link");
+  await expect(links.filter({ hasText: /^(Consultas|Exames|Remédios|Médicos|Ocorrências|Condições|Pendências)$/ })).toHaveCount(7);
+  await links.filter({ hasText: /^Médicos$/ }).click();
+  await expect(page).toHaveURL(/\/medicos$/);
+  await expect(nav(page).getByRole("link", { name: "Mais" })).toHaveAttribute("aria-current", "page");
   await nav(page).getByRole("link", { name: "Exame" }).click();
   await expect(page).toHaveURL(/\/exames$/);
   await expect(nav(page).getByRole("link", { name: "Exame" })).toHaveAttribute("aria-current", "page");

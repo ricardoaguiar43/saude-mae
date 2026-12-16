@@ -1,42 +1,20 @@
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { Cabecalho } from "@/components/Cabecalho";
+import { Grupo, SECOES } from "@/components/Secoes";
 import { obterMembro } from "@/lib/auth/sessao";
-
-function Grupo({ itens }: { itens: { href: string; rotulo: string }[] }) {
-  return (
-    <ul className="divide-y overflow-hidden rounded-xl border bg-background">
-      {itens.map((i) => (
-        <li key={i.href}>
-          <Link href={i.href} className="flex h-14 items-center justify-between px-4 hover:bg-muted">
-            {i.rotulo}
-            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export default async function MaisPage() {
   const membro = await obterMembro();
-  const listas = [
-    { href: "/pendencias", rotulo: "Pendências" },
-    { href: "/condicoes", rotulo: "Condições" },
-    { href: "/ocorrencias", rotulo: "Ocorrências" },
-  ];
   const conta = [
     ...(membro.papel === "admin" ? [{ href: "/familia", rotulo: "Família" }] : []),
     { href: "/preferencias", rotulo: "Preferências" },
     { href: "/ajuda", rotulo: "Ajuda" },
   ];
 
-
   return (
     <>
       <Cabecalho titulo="Mais" />
       <div className="space-y-6">
-        <Grupo itens={listas} />
+        <Grupo itens={SECOES} />
         <Grupo itens={conta} />
         <div className="rounded-xl border bg-background px-4 py-3 text-sm">
           <p>Aplicativo para controle da medicação:</p>

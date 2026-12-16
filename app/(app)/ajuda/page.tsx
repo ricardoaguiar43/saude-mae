@@ -36,13 +36,13 @@ const SECOES: Secao[] = [
       <>
         <p>Os sete botões no pé da tela levam às partes principais do app:</p>
         <Lista>
-          <li><B>Início</B>: o que está agendado, o que falta resolver e as consultas já feitas.</li>
-          <li><B>Médico</B>: a lista de médicos e o que cada um pediu ou receitou.</li>
+          <li><B>Início</B>: o que está agendado, a última consulta, o que falta resolver e atalhos para as listas.</li>
+          <li><B>Consulta</B>: todas as consultas, agendadas e já feitas, com o filtro para procurar.</li>
           <li><B>Exame</B>: os exames, agendados e já feitos.</li>
           <li><B>Novo</B> (o botão redondo do meio): registrar consulta, exame, remédio, pendência, ocorrência, condição ou médico.</li>
           <li><B>Remédio</B>: os remédios em uso e o histórico.</li>
           <li><B>Buscar</B>: procurar qualquer coisa em todo o histórico.</li>
-          <li><B>Mais</B>: pendências, condições, ocorrências e as configurações.</li>
+          <li><B>Mais</B>: todas as listas, inclusive a de médicos, e as configurações.</li>
         </Lista>
         <p>
           Dentro de uma tela, o <B>Voltar</B> no alto, à esquerda, leva à tela anterior.
@@ -56,17 +56,33 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <p>
-          <B>Próximos</B> mostra as consultas e os exames agendados, do mais próximo ao mais distante. No dia de uma
+          <B>Próximos (consultas e exames)</B> mostra as consultas e os exames agendados, do mais próximo ao mais distante. No dia de uma
           consulta aparece ao lado dela o botão <B>Gravar</B> (veja <a href="#gravar" className="link">Gravar e fotografar</a>).
+        </p>
+        <p>
+          <B>Última consulta</B> mostra a consulta feita mais recentemente; <B>Ver todas</B> abre a lista completa (veja{" "}
+          <a href="#consultas" className="link">Consultas</a>).
         </p>
         <p>
           <B>Pendências</B> mostra o que falta resolver (veja <a href="#pendencias" className="link">Pendências</a>).
         </p>
         <p>
-          <B>Consultas</B> lista as consultas já feitas, da mais recente para a mais antiga. Toque numa delas para ver tudo o
-          que foi registrado.
+          No fim da tela ficam os atalhos para as listas: <B>Consultas</B>, <B>Exames</B>, <B>Remédios</B>, <B>Médicos</B>,
+          <B> Ocorrências</B>, <B>Condições</B> e <B>Pendências</B>.
         </p>
-        <p>Para achar uma consulta, toque em <B>Filtro</B>, à direita do título:</p>
+      </>
+    ),
+  },
+  {
+    id: "consultas",
+    titulo: "Consultas",
+    conteudo: (
+      <>
+        <p>
+          O botão <B>Consulta</B> da barra de baixo mostra todas as consultas: primeiro as <B>Agendadas</B>, depois as
+          <B> Realizadas</B>, da mais recente para a mais antiga. Toque numa delas para ver tudo o que foi registrado.
+        </p>
+        <p>Para achar uma consulta, toque em <B>Filtro</B>:</p>
         <Lista>
           <li><B>Buscar nas consultas</B>: uma palavra do que foi dito, como “tosse” ou “pressão”. Procura também nos anexos.</li>
           <li><B>Especialidade</B> e <B>Médico</B>: só as consultas daquela área ou daquele médico.</li>
@@ -226,7 +242,7 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <p>
-          O botão <B>Médico</B> da barra de baixo mostra todos os médicos. A ficha de um médico reúne as consultas com ele,
+          Em <B>Mais</B>, toque em <B>Médicos</B> para ver todos. A ficha de um médico reúne as consultas com ele,
           os exames que pediu e os remédios que receitou.
         </p>
         <p>
@@ -259,7 +275,7 @@ const SECOES: Secao[] = [
         <p>Ao abrir uma consulta, exame, remédio ou qualquer outro registro, você encontra:</p>
         <Lista>
           <li><B>Editar</B>, no alto: corrigir ou completar o que foi escrito.</li>
-          <li>A <B>estrela</B> (em consultas e médicos): marcar como favorito, para achar depressa no filtro do Início.</li>
+          <li>A <B>estrela</B> (em consultas e médicos): marcar como favorito, para achar depressa (nas consultas, pelo filtro).</li>
           <li>
             <B>Anexos</B>: fotos, PDFs e áudios ligados ao registro. Toque em <B>Anexar foto, PDF ou áudio</B> para
             acrescentar. Quando houver, <B>Transcrição</B> (do áudio) ou <B>Texto extraído</B> (do documento) mostram o texto.
@@ -300,7 +316,10 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <Lista>
-          <li>As listas de <B>Pendências</B>, <B>Condições</B> e <B>Ocorrências</B>.</li>
+          <li>
+            Todas as listas: <B>Consultas</B>, <B>Exames</B>, <B>Remédios</B>, <B>Médicos</B>, <B>Ocorrências</B>,
+            <B> Condições</B> e <B>Pendências</B>.
+          </li>
           <li>
             <B>Preferências</B>: ligue <B>Receber lembretes por e-mail</B> para ganhar um aviso na véspera de consultas,
             exames agendados e prazos de pendências.
@@ -333,7 +352,7 @@ const SECOES: Secao[] = [
         <div>
           <dt className="font-medium">Não acho uma consulta antiga.</dt>
           <dd className="text-muted-foreground">
-            Use o Filtro do Início (por médico ou especialidade) ou o Buscar com uma palavra do que foi dito.
+            Use o Filtro em Consulta (por médico ou especialidade) ou o Buscar com uma palavra do que foi dito.
           </dd>
         </div>
         <div>

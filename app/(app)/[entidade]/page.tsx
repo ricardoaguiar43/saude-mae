@@ -30,7 +30,7 @@ export default async function ListaPage({ params }: PageProps<"/[entidade]">) {
     <>
       <Cabecalho
         titulo={def.plural}
-        voltar={entidade === "medicos" ? undefined : "/mais"}
+        voltar="/mais"
         acoes={
           <Link href={`/${entidade}/novo`} className={buttonVariants({ className: "h-10" })}>
             <Plus /> {def.novo.split(" ")[0]}

@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FlaskConical, Home, Menu, Pill, Plus, Search, Stethoscope } from "lucide-react";
+import { CalendarCheck, FlaskConical, Home, Menu, Pill, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITENS: { href: string; rotulo: string; icone: typeof Home; destaque?: boolean; tambem?: string[] }[] = [
-  { href: "/inicio", rotulo: "Início", icone: Home, tambem: ["/consultas"] },
-  { href: "/medicos", rotulo: "Médico", icone: Stethoscope },
+  { href: "/inicio", rotulo: "Início", icone: Home },
+  { href: "/consultas", rotulo: "Consulta", icone: CalendarCheck },
   { href: "/exames", rotulo: "Exame", icone: FlaskConical },
   { href: "/novo", rotulo: "Novo", icone: Plus, destaque: true },
   { href: "/remedios", rotulo: "Remédio", icone: Pill, tambem: ["/prescricoes"] },
   { href: "/linha-do-tempo", rotulo: "Buscar", icone: Search },
-  { href: "/mais", rotulo: "Mais", icone: Menu, tambem: ["/pendencias", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/ajuda"] },
+  { href: "/mais", rotulo: "Mais", icone: Menu, tambem: ["/medicos", "/pendencias", "/condicoes", "/ocorrencias", "/familia", "/preferencias", "/ajuda"] },
 ];
 
 export function BottomNav() {
