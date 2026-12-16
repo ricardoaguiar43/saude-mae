@@ -93,7 +93,10 @@ const SECOES: Secao[] = [
             Toque na pendência e em <B>Editar</B> para escolher o <B>Médico</B>, pôr um <B>Prazo</B> e escrever os <B>Detalhes</B>.
           </li>
           <li>Quando resolver, toque no <B>círculo</B> ao lado dela. Se foi engano, abra <B>Ver todas</B> e toque no círculo de novo.</li>
-          <li>As com prazo vêm primeiro; as vencidas aparecem em vermelho.</li>
+          <li>
+            Primeiro vêm as vencidas (em vermelho) e as com prazo nos próximos 30 dias, depois as sem prazo e por último as de
+            prazo distante.
+          </li>
           <li>
             Na consulta aparecem as pendências daquele médico: vale olhar antes de sair de casa. <B>Adicionar pendência</B>,
             ali mesmo, já liga a pendência à consulta.

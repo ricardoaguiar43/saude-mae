@@ -1,11 +1,12 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { DadosItem } from "@/components/ItemRegistro";
-import { dataLocal, formatarData, formatarDataHora } from "@/lib/formato";
+import { dataLocal, formatarData, formatarDataHora, hojeLocal } from "@/lib/formato";
 import type { NomeEntidade, Opcao } from "./campos";
 import type { ConsultaDia } from "./links-consulta";
 import { OPCOES_CATEGORIA } from "./exames";
 import { OPCOES_OCORRENCIA } from "./ocorrencias";
+import { ordenarAbertas } from "./pendencias";
 import { compararMedicos } from "./ordem-medicos";
 
 export type Registro = Record<string, unknown> & { id: string; excluido_em: string | null };
@@ -288,7 +289,7 @@ export type Pendencia = {
 };
 
 /**
- * Abertas: prazo mais próximo primeiro (as vencidas ficam no topo), depois as sem prazo, da mais nova à mais antiga.
+ * Abertas: ver ordenarAbertas; entre as com prazo, o mais próximo primeiro, e as sem prazo, da mais nova à mais antiga.
  * Resolvidas: da última resolvida à primeira. Com médico e consulta, vale um ou outro.
  */
 export async function listarPendencias(filtro: {
@@ -314,5 +315,6 @@ export async function listarPendencias(filtro: {
   const { data, error } = await consulta.limit(200);
   if (error) throw error;
   const medicos = await mapaMedicos(data.map((p) => p.medico_id));
-  return data.map(({ medico_id, ...p }) => ({ ...p, medico: medico_id ? (medicos.get(medico_id) ?? null) : null }));
+  const lista = data.map(({ medico_id, ...p }) => ({ ...p, medico: medico_id ? (medicos.get(medico_id) ?? null) : null }));
+  return filtro.status === "aberta" ? ordenarAbertas(lista, hojeLocal()) : lista;
 }

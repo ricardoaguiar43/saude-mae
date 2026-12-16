@@ -276,7 +276,7 @@ Pedido do usuário (2026-12-11): ter onde registrar o que falta resolver, em vez
 - **Decisões:** uma lista só, com médico opcional; no Início, entre "Próximos" e "Consultas"; com prazo e aviso por e-mail.
 - **Banco:** migração `20261216000100_pendencias.sql`. Um trigger preenche `resolvida_em`.
 - **App:** entidade no CRUD genérico, mais `components/ListaPendencias.tsx` (resolver e reabrir) no Início, em `/pendencias`, na consulta e no médico. No Início dá para adicionar só com o texto; aparecem até 5.
-- **Ordem:** prazo mais próximo primeiro; sem prazo, da mais nova para a mais antiga (a recém-adicionada não fica escondida).
+- **Ordem:** vencidas e com prazo em até 30 dias; depois as sem prazo, da mais nova para a mais antiga; por último as de prazo distante, para não esconderem as demais no Início.
 - **E-mail:** véspera do prazo, e a lista no lembrete da consulta com o médico. Mudar o prazo depois do aviso não gera outro.
 - **Fora da importação:** pendências não entram nos lotes, porque a carga desfaria o que a família resolveu.
 - **Fora do escopo:** responsável por pendência, busca, linha do tempo e recorrência.
