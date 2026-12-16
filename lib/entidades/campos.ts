@@ -25,6 +25,8 @@ export type Campo = {
   opcoes?: Opcao[];
   padrao?: string;
   ajuda?: string;
+  /** Endereços (um por linha): no detalhe, cada um ganha os botões de rota. */
+  mapa?: boolean;
 };
 
 export type NomeEntidade = "medicos" | "consultas" | "exames" | "prescricoes" | "condicoes" | "ocorrencias" | "pendencias";

@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { MapPin, Navigation } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import type { Campo } from "@/lib/entidades/campos";
+import { enderecos } from "@/lib/entidades/enderecos";
 import { ligarConsultas, type ConsultaDia } from "@/lib/entidades/links-consulta";
 import { formatarData, formatarDataHora } from "@/lib/formato";
+import { linksDeMapa } from "@/lib/mapas";
 
 const DATAS_APROXIMAVEIS = new Set(["data", "inicio", "desde"]);
 
@@ -68,6 +72,7 @@ export function DetalheCampos({
           );
           break;
       }
+      if (c.mapa) valor = <Enderecos texto={String(v)} />;
       return { rotulo: c.rotulo, valor, nome: c.nome };
     })
     .filter((x) => x !== null);
@@ -84,5 +89,33 @@ export function DetalheCampos({
         <div className="px-4 py-3 text-sm text-muted-foreground">Data aproximada.</div>
       )}
     </dl>
+  );
+}
+
+/** Um endereço por linha, cada um com os links para o app de direção. */
+function Enderecos({ texto }: { texto: string }) {
+  return (
+    <span className="block space-y-3">
+      {enderecos(texto).map((endereco) => {
+        const links = linksDeMapa(endereco);
+        return (
+          <span key={endereco} className="block">
+            {endereco}
+            {links.length > 0 && (
+              <span className="mt-2 flex flex-wrap gap-2">
+                {links.map((l) => {
+                  const Icone = l.rotulo === "Waze" ? Navigation : MapPin;
+                  return (
+                    <a key={l.rotulo} href={l.url} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "secondary", className: "h-10" })}>
+                      <Icone aria-hidden /> {l.rotulo}
+                    </a>
+                  );
+                })}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </span>
   );
 }

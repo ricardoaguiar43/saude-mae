@@ -23,7 +23,7 @@ export const medicoDef: DefEntidade = {
     { nome: "nome", rotulo: "Nome", tipo: "texto", obrigatorio: true, essencial: true },
     { nome: "especialidade", rotulo: "Especialidade", tipo: "texto", essencial: true },
     { nome: "telefone", rotulo: "Telefone", tipo: "tel", essencial: true },
-    { nome: "local", rotulo: "Local de atendimento", tipo: "textoLongo", ajuda: "Um endereço por linha; o principal primeiro." },
+    { nome: "local", rotulo: "Local de atendimento", tipo: "textoLongo", ajuda: "Um endereço por linha; o principal primeiro.", mapa: true },
     { nome: "crm", rotulo: "CRM", tipo: "texto" },
     { nome: "email", rotulo: "E-mail", tipo: "email" },
     { nome: "observacoes", rotulo: "Observações", tipo: "textoLongo" },

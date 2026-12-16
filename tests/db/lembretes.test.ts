@@ -138,6 +138,21 @@ describe("critério 8 — lembretes", () => {
     expect(texto).not.toContain(`${m5} sem médico`);
   });
 
+  it("o lembrete da consulta com endereço leva os links de rota, curtos na versão formatada", async () => {
+    const m6 = `LEMB-${sufixo()}`;
+    await svc.from("consultas").insert({
+      data_hora: isoDeHorarioSP(`${amanha}T18:00`), status: "agendada", motivo: m6, local: "Rua <Fictícia>, 10",
+    });
+
+    const fake = new EnviadorFake();
+    await chamar(fake);
+    const email = fake.enviados.find((e) => e.texto.includes(m6))!;
+    expect(email.texto).toContain("Waze: https://waze.com/ul?q=");
+    expect(email.html).toContain(">Abrir no Google Maps</a>");
+    expect(email.html).toContain(">Abrir no Waze</a>");
+    expect(email.html).toContain("Local: Rua &lt;Fictícia&gt;, 10");
+  });
+
   it("no dia do evento, ainda futuro, só tenta de novo quem falhou", async () => {
     const m3 = `LEMB-${sufixo()}`;
     const dia = somarDias(dataLocal(new Date()), 5);

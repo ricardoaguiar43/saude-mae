@@ -250,6 +250,10 @@ const SECOES: Secao[] = [
           os exames que pediu e os remédios que receitou.
         </p>
         <p>
+          Abaixo de cada endereço, na ficha do médico e na consulta, toque em <B>Google Maps</B> ou <B>Waze</B> para traçar a
+          rota. O lembrete por e-mail da consulta traz os mesmos dois links.
+        </p>
+        <p>
           A <B>estrela</B> no alto marca o médico como favorito. Para cadastrar, toque em <B>Novo</B> (ou cadastre direto no
           formulário da consulta).
         </p>

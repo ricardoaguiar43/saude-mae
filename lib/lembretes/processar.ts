@@ -2,13 +2,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { EnviadorEmail } from "@/lib/email";
 import { dataLocal, formatarData, formatarDataHora, inicioDoDiaSP, somarDias } from "@/lib/formato";
+import { linksDeMapa } from "@/lib/mapas";
+
+/** Linha do e-mail: texto puro ou link, que na versão formatada aparece só com o nome curto. */
+type Linha = string | { rotulo: string; url: string };
+
+const emTexto = (l: Linha) => (typeof l === "string" ? l : `${l.rotulo}: ${l.url}`);
+const escapar = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const emHtml = (l: Linha) => (typeof l === "string" ? escapar(l) : `<a href="${escapar(l.url)}">Abrir no ${l.rotulo}</a>`);
 
 type Evento = {
   entidade_tipo: "consultas" | "exames" | "pendencias";
   id: string;
   quando: string;
   titulo: string;
-  detalhes: string[];
+  detalhes: Linha[];
   amanha: boolean;
 };
 
@@ -68,8 +76,9 @@ export async function processarLembretes(
         detalhes: [
           c.motivo && `Motivo: ${c.motivo}`,
           c.local && `Local: ${c.local}`,
+          ...linksDeMapa(c.local ?? ""),
           ...(daConsulta(c).length ? ["", "Pendências para tratar:", ...daConsulta(c).map((p) => `- ${p.titulo}`)] : []),
-        ].filter((l): l is string => typeof l === "string"),
+        ].filter((l) => l !== null),
         amanha: dataLocal(c.data_hora) === amanha,
       };
     }),
@@ -112,7 +121,7 @@ export async function processarLembretes(
       if (!ev.amanha && !falhados.has(k)) continue;
 
       const link = appUrl ? `${appUrl}/${ev.entidade_tipo}/${ev.id}` : null;
-      const texto = [
+      const linhas: Linha[] = [
         `Olá${m.nome ? `, ${m.nome}` : ""}.`,
         "",
         `Lembrete: ${ev.titulo} — ${ev.quando}.`,
@@ -120,10 +129,13 @@ export async function processarLembretes(
         ...(link ? ["", `Ver no app: ${link}`] : []),
         "",
         "Você recebe este e-mail porque ligou os lembretes em Preferências.",
-      ].join("\n");
+      ];
+      const texto = linhas.map(emTexto).join("\n");
+      // Só quando há link de rota: o endereço longo fica escondido atrás de "Abrir no …".
+      const html = linhas.some((l) => typeof l !== "string") ? linhas.map(emHtml).join("<br>\n") : undefined;
 
       try {
-        await enviador.enviar({ para: m.email, assunto: `Lembrete: ${ev.titulo} — ${ev.quando}`, texto });
+        await enviador.enviar({ para: m.email, assunto: `Lembrete: ${ev.titulo} — ${ev.quando}`, texto, html });
         const { error: e2 } = await supabase.from("lembretes_enviados").insert({
           entidade_tipo: ev.entidade_tipo, entidade_id: ev.id, membro_id: m.id, enviado_em: new Date().toISOString(),
         });

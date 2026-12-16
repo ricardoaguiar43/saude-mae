@@ -36,7 +36,7 @@ export const consultaDef: DefEntidade = {
       ],
     },
     { nome: "medico_id", rotulo: "Médico", tipo: "medico", essencial: true },
-    { nome: "local", rotulo: "Local", tipo: "texto", essencial: true },
+    { nome: "local", rotulo: "Local", tipo: "texto", essencial: true, mapa: true },
     { nome: "motivo", rotulo: "Motivo", tipo: "texto", essencial: true },
     { nome: "resumo", rotulo: "Resumo", tipo: "textoLongo", essencial: true, ajuda: "O que foi dito e examinado." },
     { nome: "condutas", rotulo: "Condutas", tipo: "textoLongo", essencial: true, ajuda: "Exames pedidos, mudanças de remédio, cuidados." },
