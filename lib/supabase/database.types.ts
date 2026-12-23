@@ -442,7 +442,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "modalidade_consulta": "presencial"|"tele","origem_registro": "app"|"importacao","papel_membro": "admin"|"editor","status_condicao": "ativa"|"resolvida","status_consulta": "agendada"|"realizada"|"cancelada","status_exame": "agendado"|"realizado"|"cancelado","status_pendencia": "aberta"|"resolvida","tipo_condicao": "diagnostico"|"alergia","tipo_ocorrencia": "internacao"|"queda"|"sintoma"|"pronto_socorro"|"outro"
+            "modalidade_consulta": "presencial"|"tele","origem_registro": "app"|"importacao","papel_membro": "admin"|"editor","status_condicao": "ativa"|"resolvida","status_consulta": "agendada"|"realizada"|"cancelada","status_exame": "agendado"|"realizado"|"cancelado","status_pendencia": "aberta"|"resolvida","tipo_condicao": "diagnostico"|"alergia","tipo_ocorrencia": "internacao"|"queda"|"sintoma"|"pronto_socorro"|"vacina"|"outro"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -562,7 +562,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "modalidade_consulta": ["presencial", "tele"],"origem_registro": ["app", "importacao"],"papel_membro": ["admin", "editor"],"status_condicao": ["ativa", "resolvida"],"status_consulta": ["agendada", "realizada", "cancelada"],"status_exame": ["agendado", "realizado", "cancelado"],"status_pendencia": ["aberta", "resolvida"],"tipo_condicao": ["diagnostico", "alergia"],"tipo_ocorrencia": ["internacao", "queda", "sintoma", "pronto_socorro", "outro"]
+            "modalidade_consulta": ["presencial", "tele"],"origem_registro": ["app", "importacao"],"papel_membro": ["admin", "editor"],"status_condicao": ["ativa", "resolvida"],"status_consulta": ["agendada", "realizada", "cancelada"],"status_exame": ["agendado", "realizado", "cancelado"],"status_pendencia": ["aberta", "resolvida"],"tipo_condicao": ["diagnostico", "alergia"],"tipo_ocorrencia": ["internacao", "queda", "sintoma", "pronto_socorro", "vacina", "outro"]
           }
         }
 } as const

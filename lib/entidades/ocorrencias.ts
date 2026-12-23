@@ -2,13 +2,14 @@ import { z } from "zod";
 import type { DefEntidade, Opcao } from "./campos";
 import { booleano, dataObrigatoria, enumPadrao, textoObrigatorio } from "./zod";
 
-export const TIPOS_OCORRENCIA = ["internacao", "queda", "sintoma", "pronto_socorro", "outro"] as const;
+export const TIPOS_OCORRENCIA = ["internacao", "queda", "sintoma", "pronto_socorro", "vacina", "outro"] as const;
 
 export const OPCOES_OCORRENCIA: Opcao[] = [
   { valor: "sintoma", rotulo: "Sintoma" },
   { valor: "queda", rotulo: "Queda" },
   { valor: "pronto_socorro", rotulo: "Pronto-socorro" },
   { valor: "internacao", rotulo: "Internação" },
+  { valor: "vacina", rotulo: "Vacina" },
   { valor: "outro", rotulo: "Outro" },
 ];
 

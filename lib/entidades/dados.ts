@@ -270,7 +270,7 @@ export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, str
     .order("data_hora", { ascending: false });
   if (error) throw error;
   const medicos = await mapaMedicos(data.map((c) => c.medico_id));
-  const vacinas = await supabase.from("ocorrencias").select("id, data").ilike("descricao", "%vacina%").is("excluido_em", null);
+  const vacinas = await supabase.from("ocorrencias").select("id, data").eq("tipo", "vacina").is("excluido_em", null);
   if (vacinas.error) throw vacinas.error;
   return {
     vacinas: vacinas.data,

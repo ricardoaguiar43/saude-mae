@@ -7,7 +7,7 @@ const OPCOES = [
   { href: "/exames/novo", rotulo: "Exame", desc: "Resultado ou agendamento", icone: FlaskConical },
   { href: "/prescricoes/novo", rotulo: "Remédio", desc: "Nova prescrição", icone: Pill },
   { href: "/pendencias/novo", rotulo: "Pendência", desc: "Algo que falta resolver", icone: ListTodo },
-  { href: "/ocorrencias/novo", rotulo: "Ocorrência", desc: "Queda, sintoma, internação…", icone: Activity },
+  { href: "/ocorrencias/novo", rotulo: "Ocorrência", desc: "Queda, sintoma, internação, vacina…", icone: Activity },
   { href: "/condicoes/novo", rotulo: "Condição", desc: "Diagnóstico ou alergia", icone: Stethoscope },
   { href: "/medicos/novo", rotulo: "Médico", desc: "Cadastrar profissional", icone: UserRound },
 ];

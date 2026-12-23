@@ -267,7 +267,7 @@ const SECOES: Secao[] = [
       <>
         <Lista>
           <li><B>Condições</B>: diagnósticos e alergias, desde quando existem.</li>
-          <li><B>Ocorrências</B>: fatos do dia a dia, como queda, sintoma novo, ida ao pronto-socorro ou internação.</li>
+          <li><B>Ocorrências</B>: fatos do dia a dia, como queda, sintoma novo, ida ao pronto-socorro, internação ou vacina.</li>
         </Lista>
         <p>
           As duas listas ficam em <B>Mais</B>; para registrar, use <B>Novo</B> na barra de baixo ou no alto da lista.
