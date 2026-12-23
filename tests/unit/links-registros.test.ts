@@ -172,4 +172,38 @@ describe("ligarConsultas", () => {
 
     it("não liga a ocorrência a ela mesma", () => expect(ids("Alta em 14/02.", "internacao")).toEqual([]));
   });
+
+  describe("médicos", () => {
+    const medicos = [
+      { id: "ana", nome: "Dra. Ana Souza Prado", atendimentos: ["2026-02-10"] },
+      { id: "beto", nome: "Dr. Caio Beto Lima", atendimentos: ["2026-02-20"] },
+      { id: "dora", nome: "Dra. Dora Reis", atendimentos: ["2024-01-05"] },
+      { id: "fabio-a", nome: "Dr. Fábio Alves", atendimentos: ["2026-02-01"] },
+      { id: "fabio-b", nome: "Dr. Fábio Brito", atendimentos: ["2026-02-02"] },
+      { id: "hugo", nome: "Dr. Hugo Dias", atendimentos: ["2023-01-01"] },
+      { id: "nilo-hugo", nome: "Dr. Nilo Hugo Paz", atendimentos: ["2026-02-03"] },
+    ];
+    const consultas = [{ id: "c1", data: "2026-02-10", medico: "Dra. Ana Souza Prado", medicoId: "ana" }];
+    const ids = (t: string, proprios: string[] = []) => {
+      const trechos = ligarRegistros(t, { consultas, medicos }, "2026-03-01", undefined, proprios);
+      expect(trechos.map((x) => x.texto).join("")).toBe(t);
+      return links(trechos).map((l) => l[1]?.slice(1));
+    };
+
+    it.each([
+      ["primeiro nome", "Pedido da Dra. Ana, que examinou.", ["medicos/ana"]],
+      ["segundo nome", "O Dr. Beto concordou.", ["medicos/beto"]],
+      ["nome e sobrenome, mesmo longe da data", "Indicada pela Dra. Dora Reis.", ["medicos/dora"]],
+      ["só o primeiro nome, longe da data", "Atendida pela Dra. Dora, da emergência.", []],
+      ["sobrenome de outra pessoa", "Anestesista: Dra. Ana Figueiredo.", []],
+      ["dois médicos com o nome", "O Dr. Fábio ligou.", []],
+      ["o sobrenome desempata", "O Dr. Fábio Brito ligou.", ["medicos/fabio-b"]],
+      ["xará no segundo nome não toma o lugar", "O Dr. Hugo ligou.", []],
+      ["só a primeira menção", "A Dra. Ana pediu; a Dra. Ana Prado viu.", ["medicos/ana"]],
+      ["dentro da menção à consulta, vale a consulta", "Na consulta com a Dra. Ana de 10/02/2026.", ["consultas/c1"]],
+      ["sem título", "Ana foi junto.", []],
+    ])("%s", (_, texto, esperado) => expect(ids(texto)).toEqual(esperado));
+
+    it("não liga o médico do próprio registro", () => expect(ids("A Dra. Ana e o Dr. Beto.", ["ana"])).toEqual(["medicos/beto"]));
+  });
 });

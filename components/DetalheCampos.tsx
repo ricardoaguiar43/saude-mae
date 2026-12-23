@@ -28,7 +28,7 @@ export function DetalheCampos({
 }) {
   const aproximada = registro.data_aproximada === true;
   const comLinks = (texto: string) =>
-    ligarRegistros(texto, citaveis, dataRef, registro.id as string).map((t, i) =>
+    ligarRegistros(texto, citaveis, dataRef, registro.id as string, [registro.medico_id, registro.medico_solicitante_id]).map((t, i) =>
       t.href ? (
         <Link key={i} href={t.href} className="link">
           {t.texto}

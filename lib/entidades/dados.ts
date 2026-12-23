@@ -263,37 +263,47 @@ export async function listarConsultas(): Promise<Registro[]> {
 /** Todas as consultas, leves: rótulo (para o link do campo "Consulta") e dia (para ligar menções nos textos). */
 export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, string>; citaveis: Citaveis }> {
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase
-    .from("consultas")
-    .select("id, data_hora, motivo, local, medico_id, medico:medicos(especialidade)")
-    .is("excluido_em", null)
-    .order("data_hora", { ascending: false });
-  if (error) throw error;
-  const medicos = await mapaMedicos(data.map((c) => c.medico_id));
-  const [ocorrencias, exames] = await Promise.all([
+  const [consultas, medicos, ocorrencias, exames, prescricoes] = await Promise.all([
+    supabase
+      .from("consultas")
+      .select("id, data_hora, motivo, local, medico_id")
+      .is("excluido_em", null)
+      .order("data_hora", { ascending: false }),
+    supabase.from("medicos").select("id, nome, especialidade, excluido_em"),
     supabase.from("ocorrencias").select("id, data, fim, tipo, descricao").is("excluido_em", null),
-    supabase.from("exames").select("id, data, nome, categoria").neq("status", "cancelado").is("excluido_em", null),
+    supabase.from("exames").select("id, data, nome, categoria, medico_solicitante_id").neq("status", "cancelado").is("excluido_em", null),
+    supabase.from("prescricoes").select("inicio, medico_id").is("excluido_em", null),
   ]);
-  if (ocorrencias.error) throw ocorrencias.error;
-  if (exames.error) throw exames.error;
+  for (const r of [consultas, medicos, ocorrencias, exames, prescricoes]) if (r.error) throw r.error;
+  const porId = new Map((medicos.data ?? []).map((m) => [m.id, m]));
+  const dias = (consultas.data ?? []).map((c) => {
+    const medico = c.medico_id ? porId.get(c.medico_id) : undefined;
+    return {
+      id: c.id,
+      data: dataLocal(c.data_hora),
+      medicoId: c.medico_id,
+      medico: medico?.nome,
+      especialidade: medico?.especialidade,
+      local: c.local,
+      motivo: c.motivo,
+    };
+  });
+  const atendimentos = new Map<string, string[]>();
+  const anotar = (medico: string | null, dia: string | null) => {
+    if (medico && dia) atendimentos.set(medico, [...(atendimentos.get(medico) ?? []), dia]);
+  };
+  for (const c of dias) anotar(c.medicoId, c.data);
+  for (const e of exames.data ?? []) anotar(e.medico_solicitante_id, e.data);
+  for (const p of prescricoes.data ?? []) anotar(p.medico_id, p.inicio);
   return {
-    rotulos: new Map(
-      data.map((c) => [
-        c.id,
-        [formatarData(dataLocal(c.data_hora)), c.medico_id ? medicos.get(c.medico_id) : null, c.motivo].filter(Boolean).join(" — "),
-      ]),
-    ),
+    rotulos: new Map(dias.map((c) => [c.id, [formatarData(c.data), c.medico, c.motivo].filter(Boolean).join(" — ")])),
     citaveis: {
-      consultas: data.map((c) => ({
-        id: c.id,
-        data: dataLocal(c.data_hora),
-        medicoId: c.medico_id,
-        medico: c.medico_id ? medicos.get(c.medico_id) : null,
-        especialidade: c.medico?.especialidade,
-        local: c.local,
-      })),
-      ocorrencias: ocorrencias.data,
-      exames: exames.data,
+      consultas: dias,
+      ocorrencias: ocorrencias.data ?? [],
+      exames: exames.data ?? [],
+      medicos: (medicos.data ?? [])
+        .filter((m) => !m.excluido_em)
+        .map((m) => ({ id: m.id, nome: m.nome, atendimentos: atendimentos.get(m.id) ?? [] })),
     },
   };
 }

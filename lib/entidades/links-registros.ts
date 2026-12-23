@@ -12,8 +12,10 @@ export type ConsultaDia = {
 };
 export type OcorrenciaDia = { id: string; data: string; fim?: string | null; tipo: string; descricao: string };
 export type ExameDia = { id: string; data: string; nome: string; categoria?: string | null };
+/** "atendimentos": dias de consulta, exame pedido ou receita. */
+export type MedicoCitavel = { id: string; nome: string; atendimentos: string[] };
 /** O que os textos podem citar. */
-export type Citaveis = { consultas: ConsultaDia[]; ocorrencias?: OcorrenciaDia[]; exames?: ExameDia[] };
+export type Citaveis = { consultas: ConsultaDia[]; ocorrencias?: OcorrenciaDia[]; exames?: ExameDia[]; medicos?: MedicoCitavel[] };
 export type Trecho = { texto: string; href?: string };
 
 // Tipos de exame: como aparecem no texto e o que o exame precisa ter no nome (já sem acento). O de sangue vale pela
@@ -93,9 +95,12 @@ function fraseEmVolta(texto: string, ini: number, fim: number): string {
   return antes + texto.slice(ini, fim) + depois;
 }
 
+/** Os nomes do médico, sem título, partículas, iniciais nem o que está entre parênteses. */
+const nomesDe = (medico: string) => palavras(medico.replace(/\(.*?\)/g, "")).filter((p) => p.length > 2 && !TITULOS.has(p));
+
 /** O trecho cita o médico? Com título, vale qualquer nome dele ("Dr. Augusto"); sem título, só o primeiro ("Telex"). */
 function citaMedico(trecho: string, medico: string | null | undefined): boolean {
-  const nomes = palavras((medico ?? "").replace(/\(.*?\)/g, "")).filter((p) => p.length > 2 && !TITULOS.has(p));
+  const nomes = nomesDe(medico ?? "");
   const ps = palavras(trecho).filter(Boolean);
   return ps.some((p, i) => p === nomes[0] || (TITULOS.has(ps[i - 1]) && nomes.includes(p)));
 }
@@ -144,8 +149,57 @@ function citadaNoDia(citada: string, r: Citaveis, dia: string, mes: string, ano:
   return achadas.length === 1 ? achadas[0].rota : null;
 }
 
-/** Quebra o texto em trechos; as menções a registros conhecidos ganham href. */
-export function ligarRegistros(texto: string, citaveis: Citaveis, dataRef: string | null, idProprio?: string): Trecho[] {
+// "Dra. Ana", "Dr. Beto M. de Souza Lima".
+const MEDICO_CITADO = /(?<!\p{L})D[Rr][Aa]?\. \p{Lu}(?:\.|\p{L}*)(?: (?:(?:de|da|do|dos|das) )?\p{Lu}(?:\.|\p{L}*))*/gu;
+const DIAS_SO_COM_UM_NOME = 90;
+
+/**
+ * O médico citado, se só um servir. Um nome só pode ser de outra pessoa (a plantonista xará): vale apenas se o médico
+ * atendeu perto da data do registro. Quem tem aquele primeiro nome passa na frente de quem o tem no meio.
+ */
+function medicoCitado(citado: string, medicos: MedicoCitavel[], dataRef: string | null): MedicoCitavel | null {
+  const nomes = nomesDe(citado);
+  if (nomes.length === 0) return null;
+  const servem = medicos.filter((m) => nomes.every((n) => nomesDe(m.nome).includes(n)));
+  const peloPrimeiro = servem.filter((m) => nomesDe(m.nome)[0] === nomes[0]);
+  let achados = peloPrimeiro.length > 0 ? peloPrimeiro : servem;
+  if (nomes.length === 1 && dataRef) {
+    achados = achados.filter((m) => m.atendimentos.some((d) => diasEntre(d, dataRef) <= DIAS_SO_COM_UM_NOME));
+  }
+  return achados.length === 1 ? achados[0] : null;
+}
+
+/** Nos trechos ainda sem link, liga a primeira menção a cada médico, menos os do próprio registro. */
+function ligarMedicos(trechos: Trecho[], medicos: MedicoCitavel[], dataRef: string | null, proprios: Set<unknown>): Trecho[] {
+  const vistos = new Set(proprios);
+  return trechos.flatMap((t) => {
+    if (t.href) return [t];
+    const partes: Trecho[] = [];
+    let pos = 0;
+    for (const m of t.texto.matchAll(MEDICO_CITADO)) {
+      const medico = medicoCitado(m[0], medicos, dataRef);
+      if (!medico || vistos.has(medico.id)) continue;
+      vistos.add(medico.id);
+      if (m.index > pos) partes.push({ texto: t.texto.slice(pos, m.index) });
+      partes.push({ texto: m[0], href: `/medicos/${medico.id}` });
+      pos = m.index + m[0].length;
+    }
+    if (pos < t.texto.length) partes.push({ texto: t.texto.slice(pos) });
+    return partes;
+  });
+}
+
+/**
+ * Quebra o texto em trechos; as menções a registros conhecidos ganham href.
+ * "medicosProprios": os médicos do registro, que já aparecem com link nos campos dele.
+ */
+export function ligarRegistros(
+  texto: string,
+  citaveis: Citaveis,
+  dataRef: string | null,
+  idProprio?: string,
+  medicosProprios: unknown[] = [],
+): Trecho[] {
   const trechos: Trecho[] = [];
   let pos = 0;
   for (const m of texto.matchAll(MENCAO)) {
@@ -177,5 +231,5 @@ export function ligarRegistros(texto: string, citaveis: Citaveis, dataRef: strin
     }
   }
   if (pos < texto.length) trechos.push({ texto: texto.slice(pos) });
-  return trechos;
+  return ligarMedicos(trechos, citaveis.medicos ?? [], dataRef, new Set([idProprio, ...medicosProprios]));
 }
