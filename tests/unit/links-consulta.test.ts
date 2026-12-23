@@ -56,4 +56,37 @@ describe("ligarConsultas", () => {
       ["consulta de 20/07/2026", "/consultas/c-2007"],
     ]);
   });
+
+  it("sem ano, não liga a uma consulta a mais de um ano do registro", () => {
+    expect(links(ligarConsultas("consulta de 20/07", consultas, "2023-04-10"))).toEqual([]);
+  });
+
+  describe("com mais de uma consulta no dia", () => {
+    const doDia = [
+      { id: "pneumo", data: "2026-03-10", medicoId: "m-beto", medico: "Dr. Beto Lima", especialidade: "Pneumologia" },
+      { id: "otorrino", data: "2026-03-10", medicoId: "m-caio", medico: "Dr. Caio Marcos Reis", especialidade: "Otorrinolaringologia" },
+      { id: "loja", data: "2026-03-10", medicoId: "m-loja", medico: "Sonora (centro auditivo)", especialidade: "Aparelho auditivo" },
+      { id: "outra", data: "2026-04-15", medicoId: "m-beto", medico: "Dr. Beto Lima", especialidade: "Pneumologia" },
+    ];
+    const ids = (t: string, proprio?: string) => links(ligarConsultas(t, doDia, "2026-05-01", proprio)).map((l) => l[1]?.split("/")[2]);
+
+    it.each([
+      ["nome antes da menção", "Receitado pelo Dr. Beto na consulta de 10/03/2026 (5 mg).", ["pneumo"]],
+      ["nome depois da data", "Na consulta de 10/03 o Dr. Beto mandou parar.", ["pneumo"]],
+      ["segundo nome, com título", "Pela consulta de 10/03 com o Dr. Marcos: normal.", ["otorrino"]],
+      ["especialidade", "Pela consulta de pneumologia de 10/03: melhora.", ["pneumo"]],
+      ["nome sem título", "Na consulta de 10/03 na Sonora, trocou a pilha.", ["loja"]],
+      ["os dois médicos na frase", "Na consulta de 10/03 o Dr. Beto falou com o Dr. Caio.", []],
+      ["nome em outra frase", "O Dr. Beto ligou. Na consulta de 10/03 ela melhorou.", []],
+      ["outro item da lista", "- Dr. Beto ligou\n- Consulta de 10/03", []],
+      ["segundo nome sem título", "Marcos foi junto na consulta de 10/03.", []],
+      ["nenhuma pista", "Pelas consultas de 10/03: rinite.", []],
+    ])("%s", (_, texto, esperado) => expect(ids(texto)).toEqual(esperado));
+
+    it("na ficha do médico, vale a consulta dele, em cada data da lista", () => {
+      const t = "Atendeu nas consultas de 10/03/2026 e 15/04/2026.";
+      expect(ids(t, "m-beto")).toEqual(["pneumo", "outra"]);
+      expect(ligarConsultas(t, doDia, null, "m-beto").map((x) => x.texto).join("")).toBe(t);
+    });
+  });
 });

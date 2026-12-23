@@ -1,8 +1,14 @@
 // Liga a menção a uma consulta ou vacina num texto livre ("na consulta de 20/07/2026", "teleconsulta de 29/07",
 // "vacina de 05/08/2025") ao registro daquele dia. Só liga quando dá para saber qual é: um único registro na data ou,
-// havendo mais de uma consulta, a do médico citado na menção ("consulta com a Dra. Ana de 20/07").
+// havendo mais de uma consulta, a do médico ou da especialidade citados junto ("a Dra. Ana, na consulta de 20/07").
 
-export type ConsultaDia = { id: string; data: string /* "AAAA-MM-DD", dia em São Paulo */; medico?: string | null };
+export type ConsultaDia = {
+  id: string;
+  data: string; // "AAAA-MM-DD", dia em São Paulo
+  medicoId?: string | null;
+  medico?: string | null;
+  especialidade?: string | null;
+};
 /** Ocorrência de vacina. */
 export type VacinaDia = { id: string; data: string };
 export type Trecho = { texto: string; href?: string };
@@ -15,7 +21,7 @@ const pad = (n: string) => n.padStart(2, "0");
 const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
 const palavras = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z]+/);
 
-/** Os registros de dia/mês (e ano, se houver). Sem ano: os do dia/mês mais próximo de dataRef. */
+/** Os registros de dia/mês (e ano, se houver). Sem ano: os do dia/mês mais próximo de dataRef, a até um ano dela. */
 function doDia<T extends { data: string }>(itens: T[], dia: string, mes: string, ano: string | undefined, dataRef: string | null): T[] {
   const mmdd = `${pad(mes)}-${pad(dia)}`;
   const candidatos = itens.filter((c) => c.data.slice(5) === mmdd);
@@ -26,13 +32,50 @@ function doDia<T extends { data: string }>(itens: T[], dia: string, mes: string,
   if (candidatos.length === 0) return candidatos;
   const ref = dataRef ?? new Date().toISOString().slice(0, 10);
   const melhor = candidatos.reduce((m, c) => (diasEntre(c.data, ref) < diasEntre(m.data, ref) ? c : m));
+  if (dataRef && diasEntre(melhor.data, dataRef) > 366) return [];
   return candidatos.filter((c) => c.data === melhor.data);
 }
 
-/** O primeiro nome do médico (sem "Dr."/"Dra.") aparece na menção? */
-function citaMedico(frase: string, medico: string | null | undefined): boolean {
-  const nome = palavras(medico ?? "").find((p) => p && p !== "dr" && p !== "dra");
-  return !!nome && palavras(frase).includes(nome);
+// "nas consultas de 16/12/2025 e 10/02/2026": as outras datas da lista, logo depois da primeira.
+const OUTRA_DATA = /^(?:,| e) (\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\d/])/iu;
+const TITULOS = new Set(["dr", "dra"]);
+const GENERICAS = new Set(["clinica", "clinico", "medica", "medico", "aparelho"]);
+
+/** A frase em volta da menção: vai até a quebra de linha, o ponto e vírgula ou o ponto final (o de "Dra." não conta). */
+function fraseEmVolta(texto: string, ini: number, fim: number): string {
+  const limite = /[;\n]|(?<!(?<!\p{L})dra?)\.(?=\s|$)/giu;
+  const antes = texto.slice(0, ini).split(limite).pop() ?? "";
+  const depois = texto.slice(fim).split(limite)[0];
+  return antes + texto.slice(ini, fim) + depois;
+}
+
+/** O trecho cita o médico? Com título, vale qualquer nome dele ("Dr. Augusto"); sem título, só o primeiro ("Telex"). */
+function citaMedico(trecho: string, medico: string | null | undefined): boolean {
+  const nomes = palavras((medico ?? "").replace(/\(.*?\)/g, "")).filter((p) => p.length > 2 && !TITULOS.has(p));
+  const ps = palavras(trecho).filter(Boolean);
+  return ps.some((p, i) => p === nomes[0] || (TITULOS.has(ps[i - 1]) && nomes.includes(p)));
+}
+
+/** A menção traz a especialidade ("consulta de pneumologia", "consulta geriátrica")? Compara o começo da palavra. */
+function citaEspecialidade(mencao: string, especialidade: string | null | undefined): boolean {
+  const raizes = palavras(especialidade ?? "").filter((p) => p.length > 6 && !GENERICAS.has(p)).map((p) => p.slice(0, 6));
+  return palavras(mencao).some((p) => raizes.some((r) => p.startsWith(r)));
+}
+
+/** Entre várias consultas do dia, a que o texto deixa clara; null se nenhuma ou mais de uma servir. */
+function escolher(doDia: ConsultaDia[], mencao: string, frase: string, idProprio: string | undefined): ConsultaDia | null {
+  if (doDia.length < 2) return doDia[0] ?? null;
+  const pistas: ((c: ConsultaDia) => boolean)[] = [
+    (c) => citaMedico(mencao, c.medico),
+    (c) => citaEspecialidade(mencao, c.especialidade),
+    (c) => citaMedico(frase, c.medico),
+    (c) => !!idProprio && c.medicoId === idProprio, // texto da ficha do próprio médico
+  ];
+  for (const pista of pistas) {
+    const achados = doDia.filter(pista);
+    if (achados.length > 0) return achados.length === 1 ? achados[0] : null;
+  }
+  return null;
 }
 
 /** Quebra o texto em trechos; as menções a consultas e vacinas conhecidas ganham href. */
@@ -45,17 +88,26 @@ export function ligarConsultas(
 ): Trecho[] {
   const trechos: Trecho[] = [];
   let pos = 0;
-  for (const m of texto.matchAll(MENCAO)) {
-    const [frase, palavra, dia, mes, ano] = m;
-    const vacina = palavra.toLowerCase().startsWith("vacina");
-    let achados: ConsultaDia[] = doDia<ConsultaDia>(vacina ? vacinas : consultas, dia, mes, ano, dataRef);
-    if (achados.length > 1) achados = achados.filter((c) => citaMedico(frase, c.medico));
-    const alvo = achados.length === 1 ? achados[0] : null;
-    if (!alvo || alvo.id === idProprio) continue;
-    const ini = m.index;
+  const ligar = (ini: number, mencao: string, vacina: boolean, dia: string, mes: string, ano: string | undefined) => {
+    const fim = ini + mencao.length;
+    const achados: ConsultaDia[] = doDia<ConsultaDia>(vacina ? vacinas : consultas, dia, mes, ano, dataRef);
+    const alvo = escolher(achados, mencao, fraseEmVolta(texto, ini, fim), idProprio);
+    if (!alvo || alvo.id === idProprio) return;
     if (ini > pos) trechos.push({ texto: texto.slice(pos, ini) });
-    trechos.push({ texto: frase, href: `/${vacina ? "ocorrencias" : "consultas"}/${alvo.id}` });
-    pos = ini + frase.length;
+    trechos.push({ texto: mencao, href: `/${vacina ? "ocorrencias" : "consultas"}/${alvo.id}` });
+    pos = fim;
+  };
+  for (const m of texto.matchAll(MENCAO)) {
+    const [mencao, palavra, dia, mes, ano] = m;
+    const vacina = palavra.toLowerCase().startsWith("vacina");
+    ligar(m.index, mencao, vacina, dia, mes, ano);
+    if (!palavra.toLowerCase().endsWith("s")) continue;
+    let fim = m.index + mencao.length;
+    for (let o = OUTRA_DATA.exec(texto.slice(fim)); o; o = OUTRA_DATA.exec(texto.slice(fim))) {
+      const data = o[0].replace(/^(?:,| e) /i, "");
+      fim += o[0].length;
+      ligar(fim - data.length, data, vacina, o[1], o[2], o[3]);
+    }
   }
   if (pos < texto.length) trechos.push({ texto: texto.slice(pos) });
   return trechos;

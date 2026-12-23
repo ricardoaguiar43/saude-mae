@@ -265,7 +265,7 @@ export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, str
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("consultas")
-    .select("id, data_hora, motivo, medico_id")
+    .select("id, data_hora, motivo, medico_id, medico:medicos(especialidade)")
     .is("excluido_em", null)
     .order("data_hora", { ascending: false });
   if (error) throw error;
@@ -280,7 +280,13 @@ export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, str
         [formatarData(dataLocal(c.data_hora)), c.medico_id ? medicos.get(c.medico_id) : null, c.motivo].filter(Boolean).join(" — "),
       ]),
     ),
-    dias: data.map((c) => ({ id: c.id, data: dataLocal(c.data_hora), medico: c.medico_id ? medicos.get(c.medico_id) : null })),
+    dias: data.map((c) => ({
+      id: c.id,
+      data: dataLocal(c.data_hora),
+      medicoId: c.medico_id,
+      medico: c.medico_id ? medicos.get(c.medico_id) : null,
+      especialidade: c.medico?.especialidade,
+    })),
   };
 }
 
