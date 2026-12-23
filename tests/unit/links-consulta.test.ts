@@ -36,4 +36,24 @@ describe("ligarConsultas", () => {
     expect(links(ligarConsultas("retorno da consulta de 20/07/2026", consultas, null, "c-2007"))).toEqual([]);
     expect(ligarConsultas("texto qualquer", consultas, null)).toEqual([{ texto: "texto qualquer" }]);
   });
+
+  it("com duas consultas no dia, liga a do médico citado", () => {
+    const doDia = [
+      { id: "ana", data: "2026-03-10", medico: "Dra. Âna Souza" },
+      { id: "beto", data: "2026-03-10", medico: "Dr. Beto Lima" },
+    ];
+    expect(links(ligarConsultas("consulta com a Dra. Ana de 10/03/2026", doDia, null))).toEqual([
+      ["consulta com a Dra. Ana de 10/03/2026", "/consultas/ana"],
+    ]);
+    expect(links(ligarConsultas("consulta de 10/03/2026", doDia, null))).toEqual([]);
+  });
+
+  it("liga a vacina do dia à ocorrência, valendo a palavra mais próxima da data", () => {
+    const vacinas = [{ id: "v", data: "2025-08-05" }];
+    const t = ligarConsultas("A consulta confirmou a vacina de 05/08/2025.", consultas, null, undefined, vacinas);
+    expect(links(t)).toEqual([["vacina de 05/08/2025", "/ocorrencias/v"]]);
+    expect(links(ligarConsultas("vacina pedida na consulta de 20/07/2026", consultas, null, undefined, vacinas))).toEqual([
+      ["consulta de 20/07/2026", "/consultas/c-2007"],
+    ]);
+  });
 });

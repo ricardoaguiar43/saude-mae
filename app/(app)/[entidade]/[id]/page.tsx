@@ -163,7 +163,7 @@ export default async function DetalhePage({ params, searchParams }: PageProps<"/
         {duranteNoTopo && blocoDurante}
         {pendenciasNoTopo && blocoPendencias}
 
-        <DetalheCampos campos={def.campos} registro={registro} medicos={medicos} consultas={consultas.rotulos} consultasDia={consultas.dias} dataRef={dataRef} />
+        <DetalheCampos campos={def.campos} registro={registro} medicos={medicos} consultas={consultas.rotulos} consultasDia={consultas.dias} vacinasDia={consultas.vacinas} dataRef={dataRef} />
 
         {entidade === "consultas" && prescricoesDaConsulta.length > 0 && (
           <section className="space-y-3">
