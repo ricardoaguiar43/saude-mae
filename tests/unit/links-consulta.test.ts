@@ -89,4 +89,38 @@ describe("ligarConsultas", () => {
       expect(ligarConsultas(t, doDia, null, "m-beto").map((x) => x.texto).join("")).toBe(t);
     });
   });
+
+  describe("exames", () => {
+    const exames = [
+      { id: "tc", data: "2026-02-20", nome: "Tomografia computadorizada de tórax", categoria: "imagem" },
+      { id: "sangue", data: "2026-02-06", nome: "Hemograma, ureia e creatinina", categoria: "sangue" },
+      { id: "sangue2", data: "2026-02-25", nome: "Ureia", categoria: "sangue" },
+      { id: "us", data: "2026-02-11", nome: "Ultrassonografia do ombro", categoria: "imagem" },
+      { id: "doppler", data: "2026-02-11", nome: "Ecodoppler dos membros superiores", categoria: "imagem" },
+      { id: "rm-a", data: "2026-02-13", nome: "Ressonância magnética de órbitas", categoria: "imagem" },
+      { id: "rm-b", data: "2026-02-13", nome: "Ressonância magnética da face", categoria: "imagem" },
+      { id: "biopsia", data: "2026-02-05", nome: "Histopatológico de biópsia gástrica", categoria: "outro" },
+    ];
+    const naData = [{ id: "c-2002", data: "2026-02-20" }];
+    const ids = (t: string, proprio?: string) =>
+      links(ligarConsultas(t, naData, "2026-03-01", proprio, [], exames)).map((l) => l[1]?.slice(1));
+
+    it.each([
+      ["tipo e data", "Resultado da tomografia de 20/02.", ["exames/tc"]],
+      ["abreviação", "TC de tórax (20/02): normal.", ["exames/tc"]],
+      ["sangue pela categoria", "Sangue de 25/02 ótimo.", ["exames/sangue2"]],
+      ["data depois de uma explicação", "Exame de sangue antes da próxima sessão (colhido em 06/02).", ["exames/sangue"]],
+      ["dois tipos no mesmo dia", "Pediu ultrassom (11/02) e viu o doppler de 11/02.", ["exames/us", "exames/doppler"]],
+      ["lista de datas", "Exame de sangue em 06/02 (2º ciclo) e em 25/02 (3º).", ["exames/sangue", "exames/sangue2"]],
+      ["exame colado à data", "Alterado no exame de 06/02 e no exame colhido em 25/02.", ["exames/sangue", "exames/sangue2"]],
+      ["a palavra mais próxima da data", "Consulta para ver a tomografia de 20/02.", ["exames/tc"]],
+      ["consulta no dia do exame", "Trouxe a tomografia na consulta de 20/02.", ["consultas/c-2002"]],
+      ["dois exames iguais no dia", "Ressonância de 13/02 melhor.", []],
+      ["tipo que não bate", "Endoscopia de 05/02.", []],
+      ["exame longe da data", "O remédio, suspenso antes do exame, voltou em 05/02.", []],
+      ["posologia", "Sangue bom; tomar de 20/02 h. Tomografia: 20/02 h", []],
+    ])("%s", (_, texto, esperado) => expect(ids(texto)).toEqual(esperado));
+
+    it("não liga o exame a ele mesmo", () => expect(ids("Tomografia de 20/02.", "tc")).toEqual([]));
+  });
 });

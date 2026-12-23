@@ -1,5 +1,5 @@
-// Liga a menção a uma consulta ou vacina num texto livre ("na consulta de 20/07/2026", "teleconsulta de 29/07",
-// "vacina de 05/08/2025") ao registro daquele dia. Só liga quando dá para saber qual é: um único registro na data ou,
+// Liga a menção a uma consulta, vacina ou exame num texto livre ("na consulta de 20/07/2026", "teleconsulta de 29/07",
+// "vacina de 05/08/2025", "tomografia de 10/03") ao registro daquele dia. Só liga quando dá para saber qual é: um único registro na data ou,
 // havendo mais de uma consulta, a do médico ou da especialidade citados junto ("a Dra. Ana, na consulta de 20/07").
 
 export type ConsultaDia = {
@@ -11,15 +11,45 @@ export type ConsultaDia = {
 };
 /** Ocorrência de vacina. */
 export type VacinaDia = { id: string; data: string };
+export type ExameDia = { id: string; data: string; nome: string; categoria?: string | null };
 export type Trecho = { texto: string; href?: string };
 
-// Entre a palavra e a data não pode haver outra "consulta" ou "vacina": vale a palavra mais próxima da data.
-const MENCAO =
-  /(?<![\p{L}])((?:tele)?consultas?|vacinas?)(?![\p{L}])(?:(?!consulta|vacina)[^;\n]){0,40}?(?<!\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\d/])/giu;
+// Tipos de exame: como aparecem no texto e o que o exame precisa ter no nome (já sem acento). O de sangue vale pela
+// categoria também, porque o nome costuma ser a lista do que foi medido.
+const TIPOS_EXAME: { texto: string; nome: RegExp; categoria?: string }[] = [
+  { texto: "tomografias?|tcs?", nome: /tomografia|\btc\b/ },
+  { texto: "resson[âa]ncias?|rms?", nome: /ressonancia|\brm\b/ },
+  { texto: "raios?[- ]?x|rx|radiografias?", nome: /raios?[- ]?x|\brx\b|radiografia/ },
+  { texto: "ultrass(?:om|ons|onografias?)", nome: /ultrass/ },
+  { texto: "(?:eco|ecocolor)?doppler", nome: /doppler/ },
+  { texto: "endoscopias?", nome: /endoscopia/ },
+  { texto: "colonoscopias?", nome: /colonoscopia/ },
+  { texto: "bi[óo]psias?", nome: /biopsia/ },
+  { texto: "densitometrias?", nome: /densitometria/ },
+  { texto: "mamografias?", nome: /mamografia/ },
+  { texto: "audiometrias?", nome: /audiometria/ },
+  { texto: "ecocardiogramas?", nome: /ecocardiograma/ },
+  { texto: "eletrocardiogramas?|ecg", nome: /eletrocardiograma|\becg\b/ },
+  { texto: "pcr", nome: /\bpcr\b/ },
+  { texto: "fezes", nome: /fezes/ },
+  { texto: "sangue|hemogramas?", nome: /sangue|hemograma/, categoria: "sangue" },
+];
+const EXAME = TIPOS_EXAME.map((t) => t.texto).join("|");
+const DATA = String.raw`(?<!\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\d/]| ?h(?!\p{L}))`;
+// Entre a palavra e a data não pode haver outra das palavras: vale a mais próxima da data. "Exame" sozinho só vale
+// colado à data ("exame de 06/02", "exame colhido em 14/01").
+const PROXIMA = String.raw`(?!consulta|vacina|(?<!\p{L})(?:${EXAME})(?!\p{L}))`;
+const MENCAO = new RegExp(
+  String.raw`(?<!\p{L})(?:((?:tele)?consultas?|vacinas?)(?!\p{L})(?:${PROXIMA}[^;\n]){0,40}?` +
+    String.raw`|(${EXAME})(?!\p{L})(?:${PROXIMA}(?!\d{1,2}\/\d|\.\s)[^;\n]){0,60}?` +
+    String.raw`|(exames?) (?:\(?(?:colhido|feito|realizado)s? em|de|do dia) )${DATA}`,
+  "giu",
+);
 
 const pad = (n: string) => n.padStart(2, "0");
 const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
-const palavras = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z]+/);
+const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const palavras = (t: string) => semAcento(t).split(/[^a-z]+/);
 
 /** Os registros de dia/mês (e ano, se houver). Sem ano: os do dia/mês mais próximo de dataRef, a até um ano dela. */
 function doDia<T extends { data: string }>(itens: T[], dia: string, mes: string, ano: string | undefined, dataRef: string | null): T[] {
@@ -36,8 +66,8 @@ function doDia<T extends { data: string }>(itens: T[], dia: string, mes: string,
   return candidatos.filter((c) => c.data === melhor.data);
 }
 
-// "nas consultas de 16/12/2025 e 10/02/2026": as outras datas da lista, logo depois da primeira.
-const OUTRA_DATA = /^(?:,| e) (\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\d/])/iu;
+// "nas consultas de 16/12/2025 e 10/02/2026", "sangue em 11/03 (2º ciclo) e em 25/03": as outras datas da lista.
+const OUTRA_DATA = new RegExp(String.raw`^(?: \([^()\n]{1,30}\))?(?:,| e)(?: em| de)? ${DATA}`, "iu");
 const TITULOS = new Set(["dr", "dra"]);
 const GENERICAS = new Set(["clinica", "clinico", "medica", "medico", "aparelho"]);
 
@@ -78,35 +108,51 @@ function escolher(doDia: ConsultaDia[], mencao: string, frase: string, idProprio
   return null;
 }
 
-/** Quebra o texto em trechos; as menções a consultas e vacinas conhecidas ganham href. */
+/** O exame é do tipo citado? "Exame", sem o tipo, aceita qualquer um. */
+function ehDoTipo(exame: ExameDia, citado: string): boolean {
+  if (/^exames?$/i.test(citado)) return true;
+  const tipo = TIPOS_EXAME.find((t) => new RegExp(`^(?:${t.texto})$`, "iu").test(citado));
+  return !!tipo && (tipo.nome.test(semAcento(exame.nome)) || (!!tipo.categoria && tipo.categoria === exame.categoria));
+}
+
+/** Quebra o texto em trechos; as menções a consultas, vacinas e exames conhecidos ganham href. */
 export function ligarConsultas(
   texto: string,
   consultas: ConsultaDia[],
   dataRef: string | null,
   idProprio?: string,
   vacinas: VacinaDia[] = [],
+  exames: ExameDia[] = [],
 ): Trecho[] {
   const trechos: Trecho[] = [];
   let pos = 0;
-  const ligar = (ini: number, mencao: string, vacina: boolean, dia: string, mes: string, ano: string | undefined) => {
-    const fim = ini + mencao.length;
-    const achados: ConsultaDia[] = doDia<ConsultaDia>(vacina ? vacinas : consultas, dia, mes, ano, dataRef);
-    const alvo = escolher(achados, mencao, fraseEmVolta(texto, ini, fim), idProprio);
-    if (!alvo || alvo.id === idProprio) return;
-    if (ini > pos) trechos.push({ texto: texto.slice(pos, ini) });
-    trechos.push({ texto: mencao, href: `/${vacina ? "ocorrencias" : "consultas"}/${alvo.id}` });
-    pos = fim;
-  };
   for (const m of texto.matchAll(MENCAO)) {
-    const [mencao, palavra, dia, mes, ano] = m;
-    const vacina = palavra.toLowerCase().startsWith("vacina");
-    ligar(m.index, mencao, vacina, dia, mes, ano);
-    if (!palavra.toLowerCase().endsWith("s")) continue;
+    const [mencao, palavra, tipoExame, exame] = m;
+    const citado = tipoExame ?? exame;
+    const vacina = /^vacina/i.test(palavra ?? "");
+    const rota = citado ? "exames" : vacina ? "ocorrencias" : "consultas";
+    const ligar = (ini: number, trecho: string, dia: string, mes: string, ano: string | undefined) => {
+      const fim = ini + trecho.length;
+      let alvo: { id: string } | null;
+      if (citado) {
+        const achados = doDia(exames, dia, mes, ano, dataRef).filter((e) => ehDoTipo(e, citado));
+        alvo = achados.length === 1 ? achados[0] : null;
+      } else {
+        const achados: ConsultaDia[] = doDia<ConsultaDia>(vacina ? vacinas : consultas, dia, mes, ano, dataRef);
+        alvo = escolher(achados, trecho, fraseEmVolta(texto, ini, fim), idProprio);
+      }
+      if (!alvo || alvo.id === idProprio) return;
+      if (ini > pos) trechos.push({ texto: texto.slice(pos, ini) });
+      trechos.push({ texto: trecho, href: `/${rota}/${alvo.id}` });
+      pos = fim;
+    };
+    ligar(m.index, mencao, m[4], m[5], m[6]);
+    if (palavra && !/s$/i.test(palavra)) continue;
     let fim = m.index + mencao.length;
     for (let o = OUTRA_DATA.exec(texto.slice(fim)); o; o = OUTRA_DATA.exec(texto.slice(fim))) {
-      const data = o[0].replace(/^(?:,| e) /i, "");
+      const data = o[0].slice(o[0].search(/\d{1,2}\/\d{1,2}(?:\/\d+)?$/));
       fim += o[0].length;
-      ligar(fim - data.length, data, vacina, o[1], o[2], o[3]);
+      ligar(fim - data.length, data, o[1], o[2], o[3]);
     }
   }
   if (pos < texto.length) trechos.push({ texto: texto.slice(pos) });
