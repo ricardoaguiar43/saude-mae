@@ -3,7 +3,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import type { DadosItem } from "@/components/ItemRegistro";
 import { dataLocal, formatarData, formatarDataHora, hojeLocal } from "@/lib/formato";
 import type { NomeEntidade, Opcao } from "./campos";
-import type { ConsultaDia, ExameDia, VacinaDia } from "./links-consulta";
+import type { Citaveis } from "./links-registros";
 import { OPCOES_CATEGORIA } from "./exames";
 import { OPCOES_OCORRENCIA } from "./ocorrencias";
 import { ordenarAbertas } from "./pendencias";
@@ -261,37 +261,40 @@ export async function listarConsultas(): Promise<Registro[]> {
 }
 
 /** Todas as consultas, leves: rótulo (para o link do campo "Consulta") e dia (para ligar menções nos textos). */
-export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, string>; dias: ConsultaDia[]; vacinas: VacinaDia[]; exames: ExameDia[] }> {
+export async function consultasParaDetalhe(): Promise<{ rotulos: Map<string, string>; citaveis: Citaveis }> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("consultas")
-    .select("id, data_hora, motivo, medico_id, medico:medicos(especialidade)")
+    .select("id, data_hora, motivo, local, medico_id, medico:medicos(especialidade)")
     .is("excluido_em", null)
     .order("data_hora", { ascending: false });
   if (error) throw error;
   const medicos = await mapaMedicos(data.map((c) => c.medico_id));
-  const [vacinas, exames] = await Promise.all([
-    supabase.from("ocorrencias").select("id, data").eq("tipo", "vacina").is("excluido_em", null),
+  const [ocorrencias, exames] = await Promise.all([
+    supabase.from("ocorrencias").select("id, data, fim, tipo, descricao").is("excluido_em", null),
     supabase.from("exames").select("id, data, nome, categoria").neq("status", "cancelado").is("excluido_em", null),
   ]);
-  if (vacinas.error) throw vacinas.error;
+  if (ocorrencias.error) throw ocorrencias.error;
   if (exames.error) throw exames.error;
   return {
-    vacinas: vacinas.data,
-    exames: exames.data,
     rotulos: new Map(
       data.map((c) => [
         c.id,
         [formatarData(dataLocal(c.data_hora)), c.medico_id ? medicos.get(c.medico_id) : null, c.motivo].filter(Boolean).join(" — "),
       ]),
     ),
-    dias: data.map((c) => ({
-      id: c.id,
-      data: dataLocal(c.data_hora),
-      medicoId: c.medico_id,
-      medico: c.medico_id ? medicos.get(c.medico_id) : null,
-      especialidade: c.medico?.especialidade,
-    })),
+    citaveis: {
+      consultas: data.map((c) => ({
+        id: c.id,
+        data: dataLocal(c.data_hora),
+        medicoId: c.medico_id,
+        medico: c.medico_id ? medicos.get(c.medico_id) : null,
+        especialidade: c.medico?.especialidade,
+        local: c.local,
+      })),
+      ocorrencias: ocorrencias.data,
+      exames: exames.data,
+    },
   };
 }
 

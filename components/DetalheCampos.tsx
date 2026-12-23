@@ -3,7 +3,7 @@ import { MapPin, Navigation } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { Campo } from "@/lib/entidades/campos";
 import { enderecos } from "@/lib/entidades/enderecos";
-import { ligarConsultas, type ConsultaDia, type ExameDia, type VacinaDia } from "@/lib/entidades/links-consulta";
+import { ligarRegistros, type Citaveis } from "@/lib/entidades/links-registros";
 import { formatarData, formatarDataHora } from "@/lib/formato";
 import { linksDeMapa } from "@/lib/mapas";
 
@@ -14,27 +14,21 @@ export function DetalheCampos({
   registro,
   medicos,
   consultas,
-  consultasDia = [],
-  vacinasDia = [],
-  examesDia = [],
+  citaveis = { consultas: [] },
   dataRef = null,
 }: {
   campos: Campo[];
   registro: Record<string, unknown>;
   medicos: Map<string, string>;
   consultas: Map<string, string>;
-  /** Consultas por dia, para ligar menções como "consulta de 20/07" nos textos. */
-  consultasDia?: ConsultaDia[];
-  /** Vacinas por dia, para ligar menções como "vacina de 05/08". */
-  vacinasDia?: VacinaDia[];
-  /** Exames por dia, para ligar menções como "tomografia de 10/03". */
-  examesDia?: ExameDia[];
+  /** Registros que os textos podem citar pela data ("consulta de 20/07", "tomografia de 10/03"). */
+  citaveis?: Citaveis;
   /** Data do próprio registro (AAAA-MM-DD): resolve o ano das menções sem ano. */
   dataRef?: string | null;
 }) {
   const aproximada = registro.data_aproximada === true;
   const comLinks = (texto: string) =>
-    ligarConsultas(texto, consultasDia, dataRef, registro.id as string, vacinasDia, examesDia).map((t, i) =>
+    ligarRegistros(texto, citaveis, dataRef, registro.id as string).map((t, i) =>
       t.href ? (
         <Link key={i} href={t.href} className="link">
           {t.texto}

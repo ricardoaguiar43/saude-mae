@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { ligarConsultas } from "@/lib/entidades/links-consulta";
+import { ligarRegistros, type ConsultaDia, type ExameDia } from "@/lib/entidades/links-registros";
+
+const ligarConsultas = (
+  texto: string,
+  consultas: ConsultaDia[],
+  dataRef: string | null,
+  idProprio?: string,
+  vacinas: { id: string; data: string }[] = [],
+  exames: ExameDia[] = [],
+) => {
+  const ocorrencias = vacinas.map((v) => ({ ...v, tipo: "vacina", descricao: "" }));
+  return ligarRegistros(texto, { consultas, ocorrencias, exames }, dataRef, idProprio);
+};
 
 const consultas = [
   { id: "c-2007", data: "2026-07-20" },
@@ -122,5 +134,42 @@ describe("ligarConsultas", () => {
     ])("%s", (_, texto, esperado) => expect(ids(texto)).toEqual(esperado));
 
     it("não liga o exame a ele mesmo", () => expect(ids("Tomografia de 20/02.", "tc")).toEqual([]));
+  });
+
+  describe("ocorrências", () => {
+    const ocorrencias = [
+      { id: "vacina", data: "2026-02-03", tipo: "vacina", descricao: "Vacina da gripe." },
+      { id: "operacao", data: "2026-02-10", tipo: "outro", descricao: "Cirurgia de vesícula, sem implantes." },
+      { id: "internacao", data: "2026-02-08", fim: "2026-02-14", tipo: "internacao", descricao: "Internação para a cirurgia." },
+      { id: "marcapasso", data: "2026-02-20", fim: "2026-02-21", tipo: "internacao", descricao: "Internação para implantar o marcapasso." },
+      { id: "tombo", data: "2026-02-25", tipo: "queda", descricao: "Escorregou na sala." },
+      { id: "ps", data: "2026-02-26", tipo: "pronto_socorro", descricao: "Febre." },
+    ];
+    const noPs = [
+      { id: "c-ps", data: "2026-02-27", local: "Emergência do Hospital Modelo" },
+      { id: "c-perto", data: "2026-02-28", local: "Rua A, 10 (em frente à emergência)" },
+    ];
+    const ids = (t: string, proprio?: string) =>
+      links(ligarRegistros(t, { consultas: noPs, ocorrencias }, "2026-03-01", proprio)).map((l) => l[1]?.slice(1));
+
+    it.each([
+      ["vacina", "vacina de 03/02", ["ocorrencias/vacina"]],
+      ["cirurgia", "Retirada dos pontos da cirurgia de 10/02/2026.", ["ocorrencias/operacao"]],
+      ["operado", "Tumor operado em 10/02.", ["ocorrencias/operacao"]],
+      ["cirurgia que não houve no dia", "A cirurgia de 11/02 foi cancelada.", []],
+      ["cirurgia no dia da entrada", "Exames antes da cirurgia (08/02).", []],
+      ["internação pela entrada", "Internação de 08/02.", ["ocorrencias/internacao"]],
+      ["internação pelo período", "Receita de alta da internação de 8 a 14/02/2026.", ["ocorrencias/internacao"]],
+      ["alta pela saída", "Desde a alta de 14/02.", ["ocorrencias/internacao"]],
+      ["alta no dia da entrada", "Pressão alta em 08/02.", []],
+      ["implante", "Marcapasso implantado em 20/02.", ["ocorrencias/marcapasso"]],
+      ["queda", "Queda na sala em 25/02.", ["ocorrencias/tombo"]],
+      ["pronto-socorro", "Depois da emergência de 26/02.", ["ocorrencias/ps"]],
+      ["consulta na emergência", "Receitado na emergência de 27/02.", ["consultas/c-ps"]],
+      ["consulta perto da emergência", "Receitado na emergência de 28/02.", []],
+      ["cirurgião não é cirurgia", "Voltar ao cirurgião em 10/02.", []],
+    ])("%s", (_, texto, esperado) => expect(ids(texto)).toEqual(esperado));
+
+    it("não liga a ocorrência a ela mesma", () => expect(ids("Alta em 14/02.", "internacao")).toEqual([]));
   });
 });

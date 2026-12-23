@@ -259,14 +259,14 @@ isOneToOne: false
                   ]
                 },"ocorrencias": {
                   Row: {
-                    "atualizado_em": string,"atualizado_por": string | null,"busca": unknown,"criado_em": string,"criado_por": string | null,"data": string,"data_aproximada": boolean,"descricao": string,"excluido_em": string | null,"id": string,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"tipo": Database["public"]['Enums']["tipo_ocorrencia"]
+                    "atualizado_em": string,"atualizado_por": string | null,"busca": unknown,"criado_em": string,"criado_por": string | null,"data": string,"data_aproximada": boolean,"descricao": string,"excluido_em": string | null,"fim": string | null,"id": string,"origem": Database["public"]['Enums']["origem_registro"],"origem_ref": string | null,"tipo": Database["public"]['Enums']["tipo_ocorrencia"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"data": string,"data_aproximada"?: boolean,"descricao": string,"excluido_em"?: string | null,"id"?: string,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"tipo"?: Database["public"]['Enums']["tipo_ocorrencia"]
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"data": string,"data_aproximada"?: boolean,"descricao": string,"excluido_em"?: string | null,"fim"?: string | null,"id"?: string,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"tipo"?: Database["public"]['Enums']["tipo_ocorrencia"]
                   }
                   Update: {
-                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"data_aproximada"?: boolean,"descricao"?: string,"excluido_em"?: string | null,"id"?: string,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"tipo"?: Database["public"]['Enums']["tipo_ocorrencia"]
+                    "atualizado_em"?: string,"atualizado_por"?: string | null,"busca"?: never,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"data_aproximada"?: boolean,"descricao"?: string,"excluido_em"?: string | null,"fim"?: string | null,"id"?: string,"origem"?: Database["public"]['Enums']["origem_registro"],"origem_ref"?: string | null,"tipo"?: Database["public"]['Enums']["tipo_ocorrencia"]
                   }
                   Relationships: [
                     {
